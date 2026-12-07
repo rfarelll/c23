@@ -7,20 +7,11 @@
    line break inside a paragraph is kept as-is. The same text is used
    on screen and in the downloadable PDF.
    ═══════════════════════════════════════════════════════════════════ */
-const BIRTHDAY_LETTER_TEXT = `Dear Marchi,
+const BIRTHDAY_LETTER_TEXT = `Halo Marsha Syarina Putri, if you’re reading this then you’re officially entering the 23rd year of your life. I figure what better way untuk nuangin imajinasi dan kreatifitas aku selain melalui website nan unyu ini. Aku sempet konsul juga sih ke beberapa temen and they said a website for an opening gift seems cute, so I went with it. Semoga kamu suka yaaa websitenya hihiiii.
 
-If you're reading this, you've plucked every last petal — twenty-three of them, one for each year you've been out here making the world a little softer.
+Entering 23 maybe seems yaudah aja, but I think this is quite a huge thing. You’re entering an age di mana kamu sudah lepas dari beberapa beban pendidikan and now ready to set on your own path. Kamu buat adventure kamu sendiri, dan ngelihat kamu sampai di titik ini honestly makes me really proud of you. This is why menurut aku it’s a huge thing, 23 is a big number and I’m glad you’re celebrating it! Beberapa wish yang aku ucapkan juga, kalau kamu scroll ke bawah or read this via a physical letter, semoga really come true yaaa. I really hope you’re experiencing the years where you’re the happiest (bukan maksudnya tahun-tahun depan enggak ya hahahaahahhahaha). Growing these past few months with you has really been a blast. It wasn’t always a walk in the park, but I genuinely enjoyed every bit of it.
 
-I wanted this to feel like an evening at a chalet: the lights low, the music on, nowhere else to be. Because that's what being with you feels like. Calm in a way I didn't know I was missing until you walked in.
-
-This year, I hope you get the slow mornings and the loud laughs. I hope the things you've been quietly working on finally bloom, and that you let yourself be proud of them out loud. I hope you're surrounded by people who see you the way I do.
-
-And on the days that feel heavy, I hope you remember this little garden — and that somebody planted all of it, petal by petal, just for you.
-
-Happy 23rd birthday, my favorite person.
-
-With so much love,
-Ayeeel`;
+Mungkin banyak dari kita yang masih perlu berbenah satu sama lain, but it’s part of the ride I won’t ever forget. I wish you great health, great luck, and great memories buat chapter baru kali ini, dengan berbagai banyak oportunitas baik yang bakal berdatangan ke kamu bebe. Celebrating a birthday of a loved one is a new experience to me, so kalau ada yang semisalnya agak iffy on my part hampuruy hihiiiii. Lastly, aku cuma berharap we can keep growing and stay strong together, for the present and the future. I really do see something great with us, and I hope this bond only gets stronger as we grow up together. I love you, Marsha Syarina Putri, and Happy Birthday Mi Bebe!!! Cheers to loving each other and adding numbers to our age.`;
 
 
 import type confettiType from "canvas-confetti";

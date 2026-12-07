@@ -1,12 +1,11 @@
 "use client";
 
 /* ═══════════════════════════════════════════════════════════════════
-   TV_CHANNELS — "Channel 08: Eight Days to the 8th".
+   TV_CHANNELS — "Week of Wishes", seven channels.
 
-   Files live in public/video_greet/ as video1.mp4 … video8.mp4.
-   Channels 01–04 are recorded; 05–08 are plug-and-play — drop the file
-   in with the matching name. Until then that channel shows the Swiss
-   test card instead of a broken-media icon.
+   Files live in public/video_greet/ as video1.mp4 … video7.mp4
+   (H.264 + AAC). Any channel whose file can't be loaded shows the
+   Swiss test card instead of a broken-media icon.
    ═══════════════════════════════════════════════════════════════════ */
 const TV_CHANNELS = [
   { src: "/video_greet/video1.mp4", title: "Day One" },
@@ -16,7 +15,6 @@ const TV_CHANNELS = [
   { src: "/video_greet/video5.mp4", title: "Day Five" },
   { src: "/video_greet/video6.mp4", title: "Day Six" },
   { src: "/video_greet/video7.mp4", title: "Day Seven" },
-  { src: "/video_greet/video8.mp4", title: "Day Eight" },
 ] as const;
 
 import {
@@ -2073,14 +2071,18 @@ function CrtTv({ armed, visible, keysLive, reduce, onVideoPlay, onVideoPause, on
   const [flips, setFlips] = useState(0);
   /** Only the dial mutes the set; every tap otherwise turns the sound up. */
   const [muted, setMuted] = useState(false);
+  /** Mirrors `muted` for media callbacks, which may run with a stale render's state. */
+  const mutedRef = useRef(false);
   /** Natural width / height of the tape in the deck; 4:3 until its metadata arrives. */
   const [ratio, setRatio] = useState(4 / 3);
 
-  // Called inside the tap itself, so the browser counts the sound as user-started.
+  // Audio is set imperatively (never via a JSX `muted` prop, which React doesn't keep in sync)
+  // and inside the tap itself, so the browser counts the sound as user-started.
   const soundOn = () => {
     const video = videoRef.current;
     if (!video) return;
-    video.muted = muted;
+    video.defaultMuted = false;
+    video.muted = mutedRef.current;
     video.volume = 1;
   };
 
@@ -2098,6 +2100,7 @@ function CrtTv({ armed, visible, keysLive, reduce, onVideoPlay, onVideoPause, on
   };
 
   const startPlayback = () => {
+    soundOn();
     videoRef.current?.play().catch((err: unknown) => {
       // A flip mid-load aborts the old request; the next tape will pick up from here.
       if (err instanceof DOMException && err.name === "AbortError") return;
@@ -2111,7 +2114,6 @@ function CrtTv({ armed, visible, keysLive, reduce, onVideoPlay, onVideoPause, on
     const video = videoRef.current;
     if (!video) return;
     if (video.paused) {
-      soundOn();
       wantsPlay.current = true;
       startPlayback();
     } else {
@@ -2121,6 +2123,7 @@ function CrtTv({ armed, visible, keysLive, reduce, onVideoPlay, onVideoPause, on
 
   const toggleMute = () => {
     const next = !muted;
+    mutedRef.current = next;
     setMuted(next);
     const video = videoRef.current;
     if (video) {
@@ -2168,7 +2171,6 @@ function CrtTv({ armed, visible, keysLive, reduce, onVideoPlay, onVideoPause, on
             playsInline
             aria-label={`Channel ${pad2(channel + 1)}: ${show.title}`}
             className={`absolute inset-y-0 bg-twilight-indigo/95 object-cover transition-opacity duration-300 ${ratio >= 1 ? "h-full w-auto min-w-full max-w-none -translate-x-1/2 left-1/2 object-center" : "left-0 size-full object-[50%_20%]"} ${isMissing ? "opacity-0" : "opacity-100"}`}
-            muted={muted}
             onLoadedMetadata={(e) => {
               const { videoWidth: w, videoHeight: h } = e.currentTarget;
               if (w > 0 && h > 0) setRatio(w / h);
@@ -2252,7 +2254,7 @@ function CrtTv({ armed, visible, keysLive, reduce, onVideoPlay, onVideoPause, on
               {show.title}
             </p>
             <p className="mt-[0.6cqw] font-mono text-[1.05cqw] leading-none tracking-[0.2em] text-linen/60 uppercase">
-              Eight Days to the 8th
+              Week of Wishes
             </p>
           </motion.div>
         )}
@@ -2491,15 +2493,15 @@ export default function LivingRoomScene({
               className="mt-2 font-serif text-[clamp(1.7rem,5vw,2.8rem)] leading-[1.05] text-balance text-orchid-white"
               style={{ fontVariationSettings: '"SOFT" 100, "WONK" 1, "opsz" 144' }}
             >
-              Come in, <em className="italic">the fire&rsquo;s lit</em>
+              Come in, <em className="italic">the fire&rsquo;s warm</em>
             </h2>
             <p className="mx-auto mt-2 max-w-xs text-sm leading-relaxed text-linen/75">
-              Keep scrolling. The cats saved you the warm spot.
+              Keep scrolling, Miyu and Mbul are waiting by the TV
             </p>
           </motion.div>
 
           {/* Now showing — the on-screen display and nameplate carry this visually */}
-          <h3 className="sr-only">Channel 08: Eight Days to the 8th</h3>
+          <h3 className="sr-only">Week of Wishes</h3>
           <p className="sr-only">
             Tap the screen to play. The channel up and down buttons, or the left and right arrow keys, change the tape.
           </p>

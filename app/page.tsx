@@ -63,9 +63,7 @@ function ClosingNote({ onRewind }: Readonly<{ onRewind: () => void }>) {
               Happy 23rd, <em className="italic">Marchi</em>
             </h2>
             <p className="mx-auto mt-5 max-w-md text-[0.98rem] leading-relaxed text-pretty text-ink/75">
-              The fire&rsquo;s banked low, the cats have claimed the warm spot, and the record will keep
-              turning for as long as you&rsquo;d like it to. Stay a while, or wind the whole evening back
-              and walk through it again.
+              Warn cozy fire, Minyu dan Mbul sudah nyaman diatas TV. Stay here as long as you like atau you can rewind the whole thing by pressing it bebe !
             </p>
 
             <CallaLily
@@ -103,9 +101,6 @@ function ClosingNote({ onRewind }: Readonly<{ onRewind: () => void }>) {
               </motion.span>
               Rewind the Whole Story
             </motion.button>
-            <p className="max-w-xs text-xs leading-relaxed text-balance text-ink/55">
-              Back to the porch light: petals, channels and all.
-            </p>
           </motion.div>
         </motion.div>
       </div>
