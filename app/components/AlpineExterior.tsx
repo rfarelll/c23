@@ -1,9 +1,9 @@
 "use client";
 
-import { motion, useScroll, useTransform } from "framer-motion";
+import { motion, useInView, useScroll, useTransform } from "framer-motion";
 import { ChevronDown } from "lucide-react";
 import { useRef, type CSSProperties, type ReactNode } from "react";
-import { SPRING_TACTILE, smoothScrollTo, usePrefersReducedMotion } from "../lib/motion";
+import { SPRING_TACTILE, smoothScrollTo } from "../lib/motion";
 import { LilyOfTheValley } from "./BotanicalAccents";
 
 /* ───────────────────────────────────────────────────────────────
@@ -203,7 +203,7 @@ function LitWindow({ x, y, w, h, delay, shutters, box }: WindowProps) {
   );
 }
 
-function Chalet({ reduce }: { reduce: boolean }) {
+function Chalet({ live }: { live: boolean }) {
   return (
     <svg viewBox="0 0 360 260" className="h-auto w-full overflow-visible" aria-hidden>
       <defs>
@@ -235,17 +235,13 @@ function Chalet({ reduce }: { reduce: boolean }) {
           stroke="var(--color-linen)"
           strokeWidth={5 - i}
           strokeLinecap="round"
-          initial={false}
-          animate={
-            reduce
-              ? { opacity: 0.18 }
-              : { opacity: [0, 0.32, 0], y: [0, -26], x: [0, 6 + i * 4] }
-          }
-          transition={
-            reduce
-              ? { duration: 0 }
-              : { duration: 6.5, repeat: Infinity, delay: i * 2.1, ease: "easeOut" }
-          }
+          // An explicit start, never `initial={false}`: that skips the mount animation, so an
+          // infinite loop would never begin in a production build (dev only "worked" because
+          // StrictMode re-runs mount effects).
+          initial={{ opacity: 0, y: 0, x: 0 }}
+          // Off-screen it rests, so the loop costs nothing while she's elsewhere.
+          animate={live ? { opacity: [0, 0.32, 0], y: [0, -26], x: [0, 6 + i * 4] } : { opacity: 0 }}
+          transition={live ? { duration: 6.5, repeat: Infinity, delay: i * 2.1, ease: "easeOut" } : { duration: 0.3 }}
         />
       ))}
 
@@ -333,7 +329,8 @@ type AlpineExteriorProps = {
 
 export default function AlpineExterior({ children }: Readonly<AlpineExteriorProps>) {
   const sectionRef = useRef<HTMLElement>(null);
-  const reduce = usePrefersReducedMotion();
+  // Idle loops (fireflies, chimney smoke) only run while the porch is on screen.
+  const live = useInView(sectionRef, { margin: "120px 0px" });
 
   const { scrollYProgress } = useScroll({
     target: sectionRef,
@@ -348,7 +345,8 @@ export default function AlpineExterior({ children }: Readonly<AlpineExteriorProp
   const nearY = useTransform(scrollYProgress, [0, 1], [0, 50]);
   const chaletY = useTransform(scrollYProgress, [0, 1], [0, 18]);
 
-  const parallax = (y: typeof farY) => (reduce ? undefined : { y });
+  // Scroll-linked, so it only moves while she scrolls: kept for reduced motion too.
+  const parallax = (y: typeof farY) => ({ y });
 
   const goToGarden = async () => {
     const garden = document.getElementById("garden");
@@ -376,7 +374,7 @@ export default function AlpineExterior({ children }: Readonly<AlpineExteriorProp
         <div className="absolute inset-x-0 top-0 bottom-[calc(var(--meadow)*0.5)] bg-linear-to-b from-twilight-indigo from-0% via-velvet-plum/85 via-35% to-bruised-lavender to-70%" />
         <div className="absolute inset-x-0 bottom-[calc(var(--meadow)*0.5)] h-[42%] bg-linear-to-b from-transparent via-dusk-amber/45 to-ember-gold/80" />
 
-        <motion.div style={parallax(starsY)} className="absolute inset-x-0 top-0 h-[60%]">
+        <motion.div style={parallax(starsY)} className="will-change-transform absolute inset-x-0 top-0 h-[60%]">
           {STARS.map((s) => (
             <span
               key={s.id}
@@ -395,13 +393,13 @@ export default function AlpineExterior({ children }: Readonly<AlpineExteriorProp
         {/* Low sun, already behind the peaks */}
         <motion.div
           style={parallax(glowY)}
-          className="absolute bottom-[calc(var(--meadow)*0.7)] left-1/2 h-[min(36rem,70vw)] w-[min(60rem,140vw)] -translate-x-1/2 translate-y-1/2 rounded-full bg-[radial-gradient(closest-side,var(--color-ember-gold),transparent)] opacity-70 blur-2xl"
+          className="will-change-transform absolute bottom-[calc(var(--meadow)*0.7)] left-1/2 h-[min(36rem,70vw)] w-[min(60rem,140vw)] -translate-x-1/2 translate-y-1/2 rounded-full bg-[radial-gradient(closest-side,var(--color-ember-gold),transparent)] opacity-70 blur-2xl"
         />
 
         {/* Far ridge */}
         <motion.div
           style={parallax(farY)}
-          className="absolute bottom-[calc(var(--meadow)*0.62)] left-1/2 w-[max(100%,56rem)] -translate-x-1/2"
+          className="will-change-transform absolute bottom-[calc(var(--meadow)*0.62)] left-1/2 w-[max(100%,56rem)] -translate-x-1/2"
         >
           <svg viewBox="0 0 1440 420" className="block h-auto w-full">
             <path d={FAR_RIDGE} fill="var(--color-twilight-indigo)" fillOpacity={0.5} />
@@ -414,7 +412,7 @@ export default function AlpineExterior({ children }: Readonly<AlpineExteriorProp
         {/* Mid ridge */}
         <motion.div
           style={parallax(midY)}
-          className="absolute bottom-[calc(var(--meadow)*0.5)] left-1/2 w-[max(100%,56rem)] -translate-x-1/2"
+          className="will-change-transform absolute bottom-[calc(var(--meadow)*0.5)] left-1/2 w-[max(100%,56rem)] -translate-x-1/2"
         >
           <svg viewBox="0 0 1440 420" className="block h-auto w-full">
             <defs>
@@ -431,7 +429,7 @@ export default function AlpineExterior({ children }: Readonly<AlpineExteriorProp
         {/* Near pine slope */}
         <motion.div
           style={parallax(nearY)}
-          className="absolute bottom-[calc(var(--meadow)*0.4)] left-1/2 w-[max(100%,56rem)] -translate-x-1/2"
+          className="will-change-transform absolute bottom-[calc(var(--meadow)*0.4)] left-1/2 w-[max(100%,56rem)] -translate-x-1/2"
         >
           <svg viewBox="0 0 1440 420" className="block h-auto w-full">
             <defs>
@@ -453,25 +451,18 @@ export default function AlpineExterior({ children }: Readonly<AlpineExteriorProp
               key={f.id}
               className="absolute rounded-full bg-ember-gold shadow-[0_0_12px_3px] shadow-ember-gold/70"
               style={{ left: `${f.left}%`, top: `${f.top}%`, width: f.size, height: f.size }}
-              initial={false}
+              initial={{ x: 0, y: 0, opacity: 0 }}
               animate={
-                reduce
-                  ? { opacity: 0.6 }
-                  : {
+                live
+                  ? {
                       x: [0, f.dx * 0.4, f.dx, f.dx * 0.6, 0],
                       y: [0, f.dy * 0.6, f.dy, f.dy * 0.3, 0],
                       opacity: [0, 0.95, 0.35, 0.9, 0],
                     }
+                  : { opacity: 0 }
               }
               transition={
-                reduce
-                  ? { duration: 0 }
-                  : {
-                      duration: f.duration,
-                      delay: f.delay,
-                      repeat: Infinity,
-                      ease: "easeInOut",
-                    }
+                live ? { duration: f.duration, delay: f.delay, repeat: Infinity, ease: "easeInOut" } : { duration: 0.3 }
               }
             />
           ))}
@@ -513,9 +504,9 @@ export default function AlpineExterior({ children }: Readonly<AlpineExteriorProp
 
         <motion.div
           style={parallax(chaletY)}
-          className="absolute bottom-[38%] left-1/2 w-[clamp(13rem,36vw,23rem)] -translate-x-[40%] lg:left-[66%]"
+          className="will-change-transform absolute bottom-[38%] left-1/2 w-[clamp(13rem,36vw,23rem)] -translate-x-[40%] lg:left-[66%]"
         >
-          <Chalet reduce={reduce} />
+          <Chalet live={live} />
         </motion.div>
 
         <svg
@@ -567,8 +558,8 @@ export default function AlpineExterior({ children }: Readonly<AlpineExteriorProp
         type="button"
         onClick={goToGarden}
         aria-controls="garden"
-        whileHover={reduce ? undefined : { y: -2, scale: 1.04 }}
-        whileTap={reduce ? undefined : { scale: 0.95 }}
+        whileHover={{ y: -2, scale: 1.04 }}
+        whileTap={{ scale: 0.95 }}
         transition={SPRING_TACTILE}
         className="group absolute inset-x-0 bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-10 mx-auto flex min-h-11 w-fit cursor-pointer touch-manipulation flex-col items-center gap-1 rounded-full px-4 py-2 font-mono text-[0.65rem] tracking-[0.28em] text-ink/60 uppercase transition-colors hover:text-velvet-plum focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dusk-amber"
       >
@@ -576,7 +567,7 @@ export default function AlpineExterior({ children }: Readonly<AlpineExteriorProp
         {/* Breathing float: sinks, fades a touch, and rises again. */}
         <motion.span
           aria-hidden
-          animate={reduce ? undefined : { y: [0, 5, 0], opacity: [0.7, 1, 0.7] }}
+          animate={{ y: [0, 5, 0], opacity: [0.7, 1, 0.7] }}
           transition={{ duration: 2.6, repeat: Infinity, ease: "easeInOut" }}
         >
           <ChevronDown className="size-4" />

@@ -1,6 +1,6 @@
 "use client";
 
-import { motion, useReducedMotion } from "framer-motion";
+import { motion } from "framer-motion";
 import { Headphones } from "lucide-react";
 import { useEffect, useRef } from "react";
 import {
@@ -9,6 +9,7 @@ import {
   SPRING_TACTILE,
   pickTransition,
   rise,
+  usePrefersReducedMotion,
   stagger,
 } from "../lib/motion";
 
@@ -81,7 +82,7 @@ function OrchidCrest() {
 }
 
 export default function WelcomeModal({ onEnter }: Readonly<WelcomeModalProps>) {
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = usePrefersReducedMotion();
   const buttonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {

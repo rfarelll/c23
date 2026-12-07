@@ -10,7 +10,7 @@ import {
   type MotionValue,
 } from "framer-motion";
 import { useEffect } from "react";
-import { EASE_DUSK, usePrefersReducedMotion } from "../lib/motion";
+import { EASE_DUSK } from "../lib/motion";
 
 /* ───────────────────────────────────────────────────────────────
    Vine geometry. Each rail is a 100 × 1000 field where x = 0 is the
@@ -421,7 +421,9 @@ function VineRail({
 
   return (
     <div
-      className={`absolute inset-y-0 w-9 sm:w-20 md:w-24 ${
+      // Each rail is its own GPU layer: a growing vine repaints a thin strip, not the whole
+      // full-screen overlay above every section.
+      className={`absolute inset-y-0 w-9 will-change-transform sm:w-20 md:w-24 ${
         side === "left" ? "left-0" : "right-0 -scale-x-100"
       }`}
     >
@@ -464,7 +466,6 @@ type ScrollOrchidsProps = {
 };
 
 export default function ScrollOrchids({ revealed = true }: Readonly<ScrollOrchidsProps>) {
-  const reduce = usePrefersReducedMotion();
   const { scrollYProgress } = useScroll();
 
   // Window scroll, no target: 0 at the top of the document, 1 at its very bottom.
@@ -472,18 +473,15 @@ export default function ScrollOrchids({ revealed = true }: Readonly<ScrollOrchid
   const smooth = useSpring(target, { stiffness: 70, damping: 22, mass: 0.7 });
   const intro = useMotionValue(0);
 
-  // The first sprout plays once on entry; after that, growth belongs to her scroll.
+  // The first sprout plays once on entry; after that, growth belongs to her scroll
+  // (scroll-linked, so it runs for reduced motion too).
   useEffect(() => {
     if (!revealed) return;
-    if (reduce) {
-      intro.set(1);
-      return;
-    }
     const controls = animate(intro, 1, { duration: 2.6, ease: EASE_DUSK, delay: 0.4 });
     return () => controls.stop();
-  }, [revealed, reduce, intro]);
+  }, [revealed, intro]);
 
-  const growth = useTransform<number, number>([intro, reduce ? target : smooth], ([i, g]) => i * g);
+  const growth = useTransform<number, number>([intro, smooth], ([i, g]) => i * g);
 
   return (
     <motion.div

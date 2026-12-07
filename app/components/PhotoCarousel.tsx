@@ -439,7 +439,7 @@ export default function PhotoCarousel({ revealed = true }: Readonly<PhotoCarouse
           </div>
 
           {/* ── Controls ────────────────────────────────────────── */}
-          <div className="mt-5 flex items-center gap-1 rounded-full border border-bruised-lavender/30 bg-linen/80 p-1 shadow-lg shadow-twilight-indigo/25 backdrop-blur-xl">
+          <div className="mt-5 flex items-center gap-1 rounded-full border border-bruised-lavender/30 bg-linen/80 p-1 shadow-lg shadow-twilight-indigo/25 backdrop-blur-md">
             <motion.button
               type="button"
               onClick={() => go(-1)}
@@ -500,7 +500,7 @@ export default function PhotoCarousel({ revealed = true }: Readonly<PhotoCarouse
           <button
             type="button"
             onClick={() => setAutoChoice(!autoPlay)}
-            className="mt-3 flex min-h-11 touch-manipulation items-center gap-1.5 rounded-full border border-bruised-lavender/25 bg-linen/70 px-3.5 py-1.5 font-mono text-[0.62rem] tracking-[0.22em] text-ink/75 uppercase shadow-md shadow-twilight-indigo/20 backdrop-blur-lg transition-colors hover:text-velvet-plum focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-dusk-amber sm:min-h-8"
+            className="mt-3 flex min-h-11 touch-manipulation items-center gap-1.5 rounded-full border border-bruised-lavender/25 bg-linen/70 px-3.5 py-1.5 font-mono text-[0.62rem] tracking-[0.22em] text-ink/75 uppercase shadow-md shadow-twilight-indigo/20 backdrop-blur-md transition-colors hover:text-velvet-plum focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-dusk-amber sm:min-h-8"
           >
             {autoPlay ? (
               <Pause className="size-3 fill-current" aria-hidden />
@@ -515,7 +515,7 @@ export default function PhotoCarousel({ revealed = true }: Readonly<PhotoCarouse
       {/* ── Dedication ─────────────────────────────────────────── */}
       <motion.article
         variants={rise}
-        className="relative mx-auto mt-8 w-full max-w-[740px] rounded-[1.75rem] border border-orchid-white/50 bg-linen/80 px-6 py-7 text-center shadow-xl shadow-twilight-indigo/25 backdrop-blur-xl sm:px-10 sm:py-8"
+        className="relative mx-auto mt-8 w-full max-w-[740px] rounded-[1.75rem] border border-orchid-white/50 bg-linen/80 px-6 py-7 text-center shadow-xl shadow-twilight-indigo/25 backdrop-blur-md sm:px-10 sm:py-8"
       >
         <p className="font-mono text-[0.62rem] tracking-[0.3em] text-dusk-amber uppercase">
           For Marsha Syarina Putri

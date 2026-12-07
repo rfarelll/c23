@@ -2389,21 +2389,28 @@ export default function LivingRoomScene({
   // then returns for the last stretch to melt the stage into the closing note.
   const floorOpacity = useTransform(p, [0.45, 0.6, 0.92, 1], [1, 0.15, 0.15, 1]);
 
-  useMotionValueEvent(p, "change", (v) => setKeysLive(v >= 0.6));
+  // Scroll fires this every frame; React only hears about it when the 60% line is crossed.
+  const keysLiveRef = useRef(false);
+  useMotionValueEvent(p, "change", (v) => {
+    const live = v >= 0.6;
+    if (live === keysLiveRef.current) return;
+    keysLiveRef.current = live;
+    setKeysLive(live);
+  });
 
   const armed = useInView(trackRef, { once: true, margin: "0px 0px 60% 0px" });
   const stageVisible = useInView(stageRef, { amount: 0.35 });
 
-  const camera = reduce
-    ? { scale: CAMERA.near, y: TV_CENTRED }
-    : { scale: cameraScale, y: cameraY };
+  // Scroll-linked: the window, the push-in and the hold all move only as she scrolls,
+  // so they run for reduced motion too.
+  const camera = { scale: cameraScale, y: cameraY };
 
   return (
     <section id="living-room" aria-labelledby="living-room-heading" className="relative">
       <ChaletEave />
 
       <div ref={trackRef} className="relative h-[300svh]">
-        <div ref={stageRef} className="h-stage sticky top-0 w-full overflow-hidden bg-twilight-indigo [--rails:5rem] sm:[--rails:10rem] md:[--rails:12rem]" style={STAGE_VARS}>
+        <div ref={stageRef} className="h-stage sticky top-0 w-full overflow-hidden bg-twilight-indigo will-change-transform [--rails:5rem] sm:[--rails:10rem] md:[--rails:12rem]" style={STAGE_VARS}>
           {/* ── The room, under the camera ─────────────────────────── */}
           <motion.div
             className="absolute @container"
@@ -2476,21 +2483,17 @@ export default function LivingRoomScene({
           <motion.div
             aria-hidden
             className="pointer-events-none absolute inset-0"
-            style={
-              reduce
-                ? { opacity: windowOpacity }
-                : { opacity: windowOpacity, scale: windowScale, originX: 0.5, originY: 0.42 }
-            }
+            style={{ opacity: windowOpacity, scale: windowScale, originX: 0.5, originY: 0.42 }}
           >
             <div
               className="absolute top-[42%] left-1/2 -translate-x-1/2 -translate-y-1/2"
               style={{ width: "var(--win-w)", height: "var(--win-h)", perspective: "900px" }}
             >
               <ChaletWall />
-              <motion.div className="absolute inset-y-0 left-0 w-1/2" style={reduce ? undefined : { rotateY: sashLeft, originX: 0 }}>
+              <motion.div className="absolute inset-y-0 left-0 w-1/2" style={{ rotateY: sashLeft, originX: 0 }}>
                 <Sash side="left" />
               </motion.div>
-              <motion.div className="absolute inset-y-0 right-0 w-1/2" style={reduce ? undefined : { rotateY: sashRight, originX: 1 }}>
+              <motion.div className="absolute inset-y-0 right-0 w-1/2" style={{ rotateY: sashRight, originX: 1 }}>
                 <Sash side="right" />
               </motion.div>
             </div>
@@ -2502,7 +2505,7 @@ export default function LivingRoomScene({
             style={{
               top: "calc(42% + var(--win-h) * 0.76 + 0.75rem)",
               opacity: introOpacity,
-              y: reduce ? 0 : introY,
+              y: introY,
             }}
           >
             <p className="font-mono text-[0.64rem] tracking-[0.32em] text-ember-gold uppercase">Inside the chalet</p>

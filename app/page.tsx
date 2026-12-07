@@ -145,7 +145,11 @@ export default function Home() {
   };
 
   return (
-    <MotionConfig reducedMotion="user">
+    // "never": Framer's blanket "user" mode silently froze every transform animation (breeze,
+    // fireflies, the garden zoom) whenever the OS asks for reduced motion — including Windows'
+    // "Animation effects" switch and many battery savers. Each component now decides via
+    // usePrefersReducedMotion() (see the motion policy in app/lib/motion.ts).
+    <MotionConfig reducedMotion="never">
       <VinylPlayer ref={vinylRef} externalPause={tvPlaying} revealed={entered} />
 
       <AnimatePresence>

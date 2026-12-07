@@ -1,4 +1,5 @@
-import { animate, useReducedMotion } from "framer-motion";
+import { animate } from "framer-motion";
+import { useSyncExternalStore } from "react";
 import type { Transition, Variants } from "framer-motion";
 
 /** Ease for page glides: quick to leave, long soft landing. */
@@ -91,9 +92,34 @@ export function pickTransition(
   return prefersReduced ? reduced : full;
 }
 
-/** Hook: true when the user prefers reduced motion. */
+const REDUCED_QUERY = "(prefers-reduced-motion: reduce)";
+
+function subscribeReducedMotion(onChange: () => void) {
+  const query = window.matchMedia(REDUCED_QUERY);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+
+/**
+ * Hook: true when the user prefers reduced motion.
+ *
+ * Hydration-safe: the server can't know the OS setting, so the first client render
+ * reports `false` like the server did, then React re-renders with the real value.
+ * (Reading the media query during that first render made the markup differ from the
+ * server's and threw React's hydration error #418.)
+ *
+ * Motion policy — reduced motion means *calmer*, never a frozen storybook:
+ *   · always on: scroll-linked scenes (parallax, window, TV camera, vine growth),
+ *     tap-driven zooms, flower sway, fireflies, falling petals, idle CSS loops;
+ *   · honoured: confetti, slideshow autoplay & cursor tilt, long scroll glides,
+ *     and the letter's petal-to-card morph.
+ */
 export function usePrefersReducedMotion(): boolean {
-  return useReducedMotion() ?? false;
+  return useSyncExternalStore(
+    subscribeReducedMotion,
+    () => window.matchMedia(REDUCED_QUERY).matches,
+    () => false,
+  );
 }
 
 /** Parent: holds the beat between children. */

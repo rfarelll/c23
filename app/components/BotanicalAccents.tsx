@@ -11,9 +11,8 @@
      another SVG (the living-room vase). Wrap it in `<Breeze>` to sway.
    ═══════════════════════════════════════════════════════════════════ */
 
-import { motion } from "framer-motion";
-import { useId, type CSSProperties, type ReactNode } from "react";
-import { usePrefersReducedMotion } from "../lib/motion";
+import { motion, useInView } from "framer-motion";
+import { useId, useRef, type CSSProperties, type ReactNode } from "react";
 
 /* ── Shared plumbing ───────────────────────────────────────────── */
 
@@ -42,16 +41,25 @@ type BreezeProps = {
   still?: boolean;
 };
 
-/** Gentle ambient sway for any SVG group. Holds still for reduced motion. */
+/**
+ * Gentle ambient sway for any SVG group: ±1.5°, so it stays on for reduced motion too.
+ * Only pressed (`still`) flowers hold still. Off screen the sprig rests on its first
+ * keyframe, so the loop resumes seamlessly when it scrolls back into view.
+ */
 export function Breeze({ children, delay = 0, duration = 7.5, originX = 0.5, originY = 1, still = false }: Readonly<BreezeProps>) {
-  const reduce = usePrefersReducedMotion();
-  const calm = reduce || still;
+  const ref = useRef<SVGGElement>(null);
+  const near = useInView(ref, { margin: "120px 0px" });
+  const swaying = near && !still;
+  const rest = still ? 0 : BREEZE.rotate[0];
   return (
     <motion.g
+      ref={ref}
       style={{ originX, originY }}
-      initial={false}
-      animate={calm ? { rotate: 0 } : BREEZE}
-      transition={calm ? { duration: 0 } : { duration, delay, repeat: Infinity, ease: "easeInOut" }}
+      // Start on the first keyframe. `initial={false}` would skip the mount animation, and an
+      // infinite loop that never mounts never starts in a production build.
+      initial={{ rotate: rest }}
+      animate={swaying ? BREEZE : { rotate: rest }}
+      transition={swaying ? { duration, delay, repeat: Infinity, ease: "easeInOut" } : { duration: 0.4 }}
     >
       {children}
     </motion.g>

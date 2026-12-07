@@ -4,7 +4,6 @@ import {
   motion,
   useAnimationFrame,
   useMotionValue,
-  useReducedMotion,
 } from "framer-motion";
 import { Pause, Play, VolumeX } from "lucide-react";
 import {
@@ -15,7 +14,7 @@ import {
   type ChangeEvent,
   type Ref,
 } from "react";
-import { EASE_DUSK, SPRING_SOFT, pickTransition } from "../lib/motion";
+import { EASE_DUSK, SPRING_SOFT, pickTransition, usePrefersReducedMotion } from "../lib/motion";
 
 export const VINYL_SRC = "/background_music/congratulations.mp3";
 
@@ -56,7 +55,7 @@ export default function VinylPlayer({
   const resumeAfterExternal = useRef(false);
   const velocity = useRef(0);
   const rotation = useMotionValue(0);
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = usePrefersReducedMotion();
 
   const [playing, setPlaying] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -98,8 +97,8 @@ export default function VinylPlayer({
   }, [externalPause]);
 
   // Platter physics: velocity eases toward 33⅓ rpm, then coasts down on pause.
+  // A turning record is the "now playing" signal, so it spins for reduced motion too.
   useAnimationFrame((_, delta) => {
-    if (reduceMotion) return;
     const target = playing ? SPIN_DEG_PER_MS : 0;
     const ease = playing ? SPIN_EASE_UP : SPIN_EASE_DOWN;
     const step = Math.min(delta, 64);
@@ -129,7 +128,7 @@ export default function VinylPlayer({
       className="pointer-events-none fixed inset-x-0 top-[max(0.75rem,env(safe-area-inset-top))] z-50 flex justify-center px-4 sm:top-[max(1.25rem,env(safe-area-inset-top))]"
       inert={!revealed}
     >
-      <div className="pointer-events-auto flex w-full max-w-[92vw] items-center gap-2.5 rounded-full border border-bruised-lavender/30 bg-linen/75 py-1.5 pr-2.5 pl-1.5 sm:max-w-sm sm:gap-3 sm:py-2 sm:pr-3 sm:pl-2 shadow-[0_10px_40px_-12px] shadow-velvet-plum/25 backdrop-blur-xl">
+      <div className="pointer-events-auto flex w-full max-w-[92vw] items-center gap-2.5 rounded-full border border-bruised-lavender/30 bg-linen/75 py-1.5 pr-2.5 pl-1.5 sm:max-w-sm sm:gap-3 sm:py-2 sm:pr-3 sm:pl-2 shadow-[0_10px_40px_-12px] shadow-velvet-plum/25 backdrop-blur-md">
         {/* ── Turntable ─────────────────────────────────────────── */}
         <div className="relative size-10 shrink-0 sm:size-12">
           <div className="absolute inset-0 rounded-full bg-linen-deep shadow-inner shadow-ink/20" />

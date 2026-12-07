@@ -560,8 +560,16 @@ const CAMERA_REST: Camera = { x: 0, y: 0, scale: 1 };
 const CAMERA_IN: Transition = { duration: 1.7, ease: [0.65, 0, 0.2, 1] };
 const CAMERA_OUT: Transition = { duration: 1.5, ease: [0.45, 0, 0.15, 1] };
 
-/** Depth of field. Same filter structure in every state so Framer can interpolate it. */
+/**
+ * Depth of field. Same filter structure in every state so Framer can interpolate it.
+ * `SHARP` is still a filter, though — left on, it re-filters three full-width layers on
+ * every sway frame — so at rest each layer settles to `filter: none` (`dof()` below).
+ */
 const SHARP = "blur(0px) brightness(1) saturate(1)";
+
+/** A layer's depth-of-field target: blurred while zoomed, filter-free once sharp again. */
+const dof = (zoomed: boolean, blur: string) =>
+  zoomed ? { filter: blur } : { filter: SHARP, transitionEnd: { filter: "none" } };
 const DOF_FAR = "blur(5px) brightness(0.88) saturate(0.8)";
 const DOF_MID = "blur(4px) brightness(0.9) saturate(0.85)";
 const DOF_NEAR = "blur(3px) brightness(0.88) saturate(0.9)";
@@ -875,7 +883,6 @@ const BEAM_CORE = "M-14 -1000L14 -1000L74 30L-74 30Z";
 /* ── One background chrysanthemum ───────────────────────────────── */
 
 function GardenBloom({ spec, p, clock, amp, onTap }: Readonly<BreezeClock & { spec: BloomSpec; p: string; onTap: () => void }>) {
-  const reduce = usePrefersReducedMotion();
   const stem = useAnimationControls();
   const head = useAnimationControls();
   const { x, y, s, lean, ground } = spec;
@@ -883,7 +890,6 @@ function GardenBloom({ spec, p, clock, amp, onTap }: Readonly<BreezeClock & { sp
   // Not this one: a playful shake of the head, a little shrug from the stem.
   const tap = () => {
     onTap();
-    if (reduce) return;
     void stem.start({ rotate: [0, -3.2, 2.6, -1.4, 0.5, 0], transition: { duration: 1.15, ease: "easeInOut" } });
     void head.start({
       rotate: [0, -14, 10, -6, 2, 0],
@@ -1173,29 +1179,45 @@ function Garden({ resetKey }: Readonly<{ resetKey: number }>) {
   // Stage 2 pushes in; the 23rd petal (Stage 3) pulls back out to reveal the whole garden.
   const zoomed = chosen && !done;
   const camera = zoomed ? cameraOnHero(size.w, size.h) : CAMERA_REST;
-  const cameraT: Transition = reduce ? { duration: 0 } : zoomed ? CAMERA_IN : CAMERA_OUT;
-  const dofT: Transition = reduce ? { duration: 0.3 } : cameraT;
+  // Tap-driven, so the push-in and pull-back glide for reduced motion too.
+  const cameraT: Transition = zoomed ? CAMERA_IN : CAMERA_OUT;
+  const dofT: Transition = cameraT;
 
   /* ── Breeze: one clock for the whole garden ─────────────────── */
   const clock = useMotionValue(0);
   const bgAmp = useSpring(1, AMP_SPRING);
   const heroAmp = useSpring(HERO_SWAY.discover, AMP_SPRING);
   const inView = useInView(viewportRef, { margin: "160px 0px" });
-  useAnimationFrame((t) => {
-    if (inView) clock.set(t / 1000);
+  // While the page is mid-scroll the breeze holds its breath, so raster time goes to the
+  // scroll, not to re-painting fifteen swaying blooms; it resumes ~150ms after she stops.
+  // The clock accumulates rather than reading wall time, so the sway picks up where it was.
+  const scrolling = useRef(false);
+  useEffect(() => {
+    let settle: number | undefined;
+    const onScroll = () => {
+      scrolling.current = true;
+      window.clearTimeout(settle);
+      settle = window.setTimeout(() => {
+        scrolling.current = false;
+      }, 150);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.clearTimeout(settle);
+    };
+  }, []);
+  useAnimationFrame((_, delta) => {
+    if (inView && !scrolling.current) clock.set(clock.get() + Math.min(delta, 64) / 1000);
   });
 
   const heroSway = !chosen ? HERO_SWAY.discover : done ? HERO_SWAY.bloomed : HERO_SWAY.focus;
+  // A few degrees of sway: gentle enough to keep for reduced motion.
   useEffect(() => {
-    if (reduce) {
-      bgAmp.jump(0);
-      heroAmp.jump(0);
-      return;
-    }
     // The background holds its breath under the blur; the chosen bloom steadies for plucking.
     bgAmp.set(zoomed ? 0 : 1);
     heroAmp.set(heroSway);
-  }, [reduce, zoomed, heroSway, bgAmp, heroAmp]);
+  }, [zoomed, heroSway, bgAmp, heroAmp]);
 
   useEffect(
     () => () => {
@@ -1213,9 +1235,9 @@ function Garden({ resetKey }: Readonly<{ resetKey: number }>) {
       n -= 1;
       setTick(Math.max(n, 0));
       if (n <= 0) window.clearInterval(id);
-    }, reduce ? 1 : (REWIND_TOTAL_MS - 150) / TOTAL_PETALS);
+    }, (REWIND_TOTAL_MS - 150) / TOTAL_PETALS);
     return () => window.clearInterval(id);
-  }, [rewind, reduce]);
+  }, [rewind]);
 
   /* ── Stage 1: finding the sunlit bloom ─────────────────────── */
 
@@ -1256,18 +1278,15 @@ function Garden({ resetKey }: Readonly<{ resetKey: number }>) {
   const onDecoy = useCallback(() => {
     if (chosen) return;
     setBeckon((b) => b + 1);
-    if (!reduce) {
-      void beckonCtl.start({
-        scale: [1, 1.07, 0.985, 1],
-        transition: { duration: 1.1, delay: 0.12, ease: "easeInOut" },
-      });
-    }
-  }, [chosen, reduce, beckonCtl]);
+    void beckonCtl.start({
+      scale: [1, 1.07, 0.985, 1],
+      transition: { duration: 1.1, delay: 0.12, ease: "easeInOut" },
+    });
+  }, [chosen, beckonCtl]);
 
   /* ── Stage 3: plucking ─────────────────────────────────────── */
 
   const recoil = (petal: Petal) => {
-    if (reduce) return;
     const dir = Math.sin((petal.angle * Math.PI) / 180);
     animate(sway, 0, { type: "spring", velocity: dir * 46, stiffness: 170, damping: 8 });
     animate(headScale, 1, { type: "spring", velocity: -0.85, stiffness: 300, damping: 13 });
@@ -1296,7 +1315,7 @@ function Garden({ resetKey }: Readonly<{ resetKey: number }>) {
     recoil(petal);
 
     const key = ++seq.current;
-    if (!reduce) setBursts((b) => [...b, makeBurst(key, petal.mid.x, petal.mid.y)]);
+    setBursts((b) => [...b, makeBurst(key, petal.mid.x, petal.mid.y)]);
 
     if (nextCount < TOTAL_PETALS) {
       const side = petal.mid.x >= CX ? 1 : -1;
@@ -1345,15 +1364,13 @@ function Garden({ resetKey }: Readonly<{ resetKey: number }>) {
     rewindTimer.current = window.setTimeout(
       () => {
         setRewind(null);
-        if (!reduce) {
-          // The last petal clicks in: a soft bloom pulse and a lilac-gold shimmer at the core.
-          animate(headScale, 1, { type: "spring", velocity: 1.1, stiffness: 260, damping: 12 });
-          animate(sway, 0, { type: "spring", velocity: 18, stiffness: 170, damping: 10 });
-          const key = ++seq.current;
-          setBursts((b) => [...b, makeBurst(key, CX, CY)]);
-        }
+        // The last petal clicks in: a soft bloom pulse and a lilac-gold shimmer at the core.
+        animate(headScale, 1, { type: "spring", velocity: 1.1, stiffness: 260, damping: 12 });
+        animate(sway, 0, { type: "spring", velocity: 18, stiffness: 170, damping: 10 });
+        const key = ++seq.current;
+        setBursts((b) => [...b, makeBurst(key, CX, CY)]);
       },
-      reduce ? 0 : REWIND_TOTAL_MS,
+      REWIND_TOTAL_MS,
     );
   };
 
@@ -1457,16 +1474,16 @@ function Garden({ resetKey }: Readonly<{ resetKey: number }>) {
       {/* ── The garden viewport: a camera over four depth layers ───── */}
       <div
         ref={viewportRef}
-        className="relative mt-4 h-[clamp(18rem,calc(100svh-16rem),30rem)] w-full touch-manipulation overflow-hidden [mask-image:linear-gradient(to_bottom,transparent,black_10%,black_88%,transparent)] sm:h-[clamp(28rem,min(52vw,74svh),52rem)] sm:portrait:h-[clamp(30rem,min(68vw,56svh),50rem)]"
+        className="relative mt-4 h-[clamp(18rem,calc(100svh-16rem),30rem)] w-full touch-manipulation overflow-hidden will-change-transform [mask-image:linear-gradient(to_bottom,transparent,black_10%,black_88%,transparent)] sm:h-[clamp(28rem,min(52vw,74svh),52rem)] sm:portrait:h-[clamp(30rem,min(68vw,56svh),50rem)]"
       >
         <motion.div className="absolute inset-0" initial={false} animate={camera} transition={cameraT}>
           {/* 1 · Far hills */}
-          <motion.div className="pointer-events-none absolute inset-0" initial={false} animate={{ filter: zoomed ? DOF_FAR : SHARP }} transition={dofT}>
+          <motion.div className="pointer-events-none absolute inset-0" initial={false} animate={dof(zoomed, DOF_FAR)} transition={dofT}>
             <FarLayer />
           </motion.div>
 
           {/* 2 · Midground beds and the background blooms */}
-          <motion.div className="pointer-events-none absolute inset-0" initial={false} animate={{ filter: zoomed ? DOF_MID : SHARP }} transition={dofT}>
+          <motion.div className="pointer-events-none absolute inset-0" initial={false} animate={dof(zoomed, DOF_MID)} transition={dofT}>
             <MidLayer clock={clock} amp={bgAmp} onTap={onDecoy} />
           </motion.div>
 
@@ -1507,10 +1524,11 @@ function Garden({ resetKey }: Readonly<{ resetKey: number }>) {
             {/* Diagonal sunbeam falling on the chosen bloom */}
             <g aria-hidden transform={`translate(${HERO.x} ${HERO.y}) rotate(-24)`}>
               <motion.g initial={false} animate={{ opacity: beamOpacity }} transition={{ duration: 1.2, ease: EASE_DUSK }}>
+                {/* An explicit start (never `initial={false}`), or the loop never begins in production */}
                 <motion.g
-                  initial={false}
-                  animate={reduce ? { opacity: 1 } : { opacity: [0.78, 1, 0.78] }}
-                  transition={reduce ? { duration: 0 } : { duration: 6, repeat: Infinity, ease: "easeInOut" }}
+                  initial={{ opacity: 0.78 }}
+                  animate={inView ? { opacity: [0.78, 1, 0.78] } : { opacity: 0.78 }}
+                  transition={inView ? { duration: 6, repeat: Infinity, ease: "easeInOut" } : { duration: 0.3 }}
                 >
                   <path d={BEAM_WIDE} fill={`url(#${p}-beam)`} filter={`url(#${p}-soft)`} />
                   <path d={BEAM_CORE} fill={`url(#${p}-beam-core)`} filter={`url(#${p}-soft)`} />
@@ -1536,9 +1554,9 @@ function Garden({ resetKey }: Readonly<{ resetKey: number }>) {
                 cy={HERO.y}
                 r={230}
                 fill={`url(#${p}-halo)`}
-                initial={false}
-                animate={reduce ? { scale: 1 } : { scale: [1, 1.07, 1] }}
-                transition={reduce ? { duration: 0 } : { duration: 5.5, repeat: Infinity, ease: "easeInOut" }}
+                initial={{ scale: 1 }}
+                animate={inView ? { scale: [1, 1.07, 1] } : { scale: 1 }}
+                transition={inView ? { duration: 5.5, repeat: Infinity, ease: "easeInOut" } : { duration: 0.3 }}
                 style={{ originX: 0.5, originY: 0.5 }}
               />
               {beckon > 0 && (
@@ -1701,7 +1719,8 @@ function Garden({ resetKey }: Readonly<{ resetKey: number }>) {
               </Sway>
 
               {/* Gold motes drifting up through the sunbeam */}
-              {!reduce && !done && (
+              {/* Off screen the motes are unmounted, so their loops stop too */}
+              {inView && !done && (
                 <g aria-hidden pointerEvents="none">
                   {SPARKLES.map((s) => (
                     <motion.g
@@ -1735,7 +1754,7 @@ function Garden({ resetKey }: Readonly<{ resetKey: number }>) {
           </svg>
 
           {/* 4 · Foreground garden floor */}
-          <motion.div className="pointer-events-none absolute inset-0" initial={false} animate={{ filter: zoomed ? DOF_NEAR : SHARP }} transition={dofT}>
+          <motion.div className="pointer-events-none absolute inset-0" initial={false} animate={dof(zoomed, DOF_NEAR)} transition={dofT}>
             <NearLayer clock={clock} amp={bgAmp} onTap={onDecoy} />
           </motion.div>
         </motion.div>

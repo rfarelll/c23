@@ -320,12 +320,6 @@ body {
   display: none;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-  }
-}
+/* Reduced motion: these CSS loops (twinkle, candle flicker, flames, sleeping cats, dust)
+   are small and slow, so they keep running. The bigger flourishes are tamed in JS —
+   see the motion policy in app/lib/motion.ts. */
