@@ -126,17 +126,17 @@ export default function VinylPlayer({
       initial={false}
       animate={revealed ? { opacity: 1, y: 0 } : { opacity: 0, y: -24 }}
       transition={pickTransition(reduceMotion, SPRING_SOFT)}
-      className="pointer-events-none fixed inset-x-0 top-3 z-50 flex justify-center px-4 sm:top-5"
+      className="pointer-events-none fixed inset-x-0 top-[max(0.75rem,env(safe-area-inset-top))] z-50 flex justify-center px-4 sm:top-[max(1.25rem,env(safe-area-inset-top))]"
       inert={!revealed}
     >
-      <div className="pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-full border border-bruised-lavender/30 bg-linen/75 py-2 pr-3 pl-2 shadow-[0_10px_40px_-12px] shadow-velvet-plum/25 backdrop-blur-xl">
+      <div className="pointer-events-auto flex w-full max-w-[92vw] items-center gap-2.5 rounded-full border border-bruised-lavender/30 bg-linen/75 py-1.5 pr-2.5 pl-1.5 sm:max-w-sm sm:gap-3 sm:py-2 sm:pr-3 sm:pl-2 shadow-[0_10px_40px_-12px] shadow-velvet-plum/25 backdrop-blur-xl">
         {/* ── Turntable ─────────────────────────────────────────── */}
-        <div className="relative size-12 shrink-0">
+        <div className="relative size-10 shrink-0 sm:size-12">
           <div className="absolute inset-0 rounded-full bg-linen-deep shadow-inner shadow-ink/20" />
 
           <motion.svg
             viewBox="0 0 44 44"
-            className="absolute inset-0.5 size-11"
+            className="absolute inset-0.5 size-[calc(100%-4px)]"
             style={{ rotate: rotation }}
             aria-hidden
           >
@@ -184,8 +184,8 @@ export default function VinylPlayer({
           {/* Brass tonearm, pivoting from the top-right corner. */}
           <motion.svg
             viewBox="0 0 24 30"
-            className="absolute -top-1 -right-2.5 h-[30px] w-6 overflow-visible"
-            style={{ originX: "19px", originY: "5px" }}
+            className="absolute -top-1 -right-2 h-[25px] w-5 overflow-visible sm:-right-2.5 sm:h-[30px] sm:w-6"
+            style={{ originX: "79.17%", originY: "16.67%" }}
             initial={false}
             animate={{ rotate: playing ? 0 : -30 }}
             transition={pickTransition(reduceMotion, {
@@ -247,7 +247,7 @@ export default function VinylPlayer({
                   disabled={!duration}
                   aria-label="Seek within Congratulations"
                   aria-valuetext={`${formatTime(current)} of ${formatTime(duration)}`}
-                  className="absolute inset-0 w-full cursor-pointer opacity-0 disabled:cursor-default"
+                  className="absolute inset-x-0 top-1/2 h-8 w-full -translate-y-1/2 cursor-pointer touch-manipulation opacity-0 disabled:cursor-default"
                 />
               </div>
               <span className="font-mono text-[0.62rem] tabular-nums text-ink/50">
@@ -266,7 +266,7 @@ export default function VinylPlayer({
           transition={{ duration: 0.25, ease: EASE_DUSK }}
           aria-label={playing ? "Pause music" : "Play music"}
           aria-pressed={playing}
-          className="grid size-9 shrink-0 place-items-center rounded-full bg-velvet-plum text-linen shadow-md shadow-velvet-plum/30 transition-colors hover:bg-velvet-plum/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dusk-amber disabled:bg-bruised-lavender/50"
+          className="relative grid size-9 shrink-0 touch-manipulation place-items-center rounded-full bg-velvet-plum text-linen shadow-md shadow-velvet-plum/30 transition-colors hover:bg-velvet-plum/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dusk-amber disabled:bg-bruised-lavender/50"
         >
           {playing ? (
             <Pause className="size-3.5 fill-current" aria-hidden />

@@ -234,9 +234,10 @@ function bandFor(f: number): readonly [number, number] {
 }
 
 const BLOSSOM_SIZE = {
-  lg: "size-10 sm:size-14 md:size-[4.5rem]",
-  md: "size-9 sm:size-12 md:size-16",
-  sm: "size-7 sm:size-10 md:size-12",
+  // Phones carry ~0.65× the old compact bloom on a slimmer rail; tablets ~0.9× of desktop.
+  lg: "size-[1.9rem] sm:size-16 md:size-[4.5rem]",
+  md: "size-[1.7rem] sm:size-14 md:size-16",
+  sm: "size-[1.4rem] sm:size-11 md:size-12",
 } as const;
 
 /* ── Shared gradients (one copy for every bloom) ─────────────── */
@@ -376,7 +377,7 @@ function Leaf({ anchor, angle, growth }: { anchor: Anchor; angle: number; growth
   const scale = useTransform(growth, [f - 0.01, f + 0.05], [0, 1]);
   return (
     <motion.div
-      className="absolute h-2.5 w-6 -translate-y-1/2 sm:h-3.5 sm:w-9 md:h-5 md:w-12"
+      className="absolute h-2 w-5 -translate-y-1/2 sm:h-4 sm:w-10 md:h-5 md:w-12"
       style={{ left: `${anchor.x}%`, top: `${anchor.y / 10}%`, originX: 0, originY: 0.5, rotate: angle, scale }}
     >
       <svg viewBox="0 0 60 24" className="size-full overflow-visible">
@@ -420,7 +421,7 @@ function VineRail({
 
   return (
     <div
-      className={`absolute inset-y-0 w-14 sm:w-20 md:w-24 ${
+      className={`absolute inset-y-0 w-9 sm:w-20 md:w-24 ${
         side === "left" ? "left-0" : "right-0 -scale-x-100"
       }`}
     >

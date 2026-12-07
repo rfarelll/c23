@@ -81,7 +81,7 @@ function AccentFrame({
       aria-hidden
       focusable="false"
       viewBox={viewBox}
-      className={`pointer-events-none block h-auto overflow-visible ${flip ? "-scale-x-100" : ""} ${className}`}
+      className={`accent-scale pointer-events-none block h-auto overflow-visible ${flip ? "[--accent-fx:-1]" : ""} ${className}`}
       style={style}
     >
       {children}

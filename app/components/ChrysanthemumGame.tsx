@@ -421,7 +421,7 @@ function LetterModal({
 
   return (
     <motion.div
-      className="fixed inset-0 z-[55] grid place-items-center px-4 py-6"
+      className="fixed inset-0 z-[55] grid place-items-center px-[4vw] pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))]"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
@@ -441,7 +441,7 @@ function LetterModal({
         aria-modal="true"
         aria-labelledby="letter-title"
         onKeyDown={onKeyDown}
-        className="relative flex h-[min(75vh,46rem)] max-h-[75vh] w-full max-w-xl flex-col overflow-hidden rounded-[1.75rem] border border-bruised-lavender/40 bg-linen/90 shadow-2xl shadow-twilight-indigo/40 backdrop-blur-xl"
+        className="relative flex h-[min(calc(var(--dvh)*82),46rem)] max-h-[calc(var(--dvh)*82)] w-[92vw] max-w-xl flex-col overflow-hidden rounded-[1.75rem] border border-bruised-lavender/40 bg-linen/90 shadow-2xl shadow-twilight-indigo/40 backdrop-blur-xl"
         initial={
           reduce
             ? { opacity: 0 }
@@ -462,14 +462,14 @@ function LetterModal({
         <div aria-hidden className="paper-grain pointer-events-none absolute inset-0 opacity-20 mix-blend-multiply" />
 
         {/* Header */}
-        <div className="relative flex items-start justify-between gap-4 border-b border-bruised-lavender/25 px-6 pt-6 pb-4 sm:px-9 sm:pt-8">
+        <div className="relative z-10 flex items-start justify-between gap-4 border-b border-bruised-lavender/25 px-6 pt-5 pb-3 sm:px-8 sm:pt-8 sm:pb-4">
           <div>
             <p className="font-mono text-[0.62rem] tracking-[0.3em] text-dusk-amber uppercase">
               Under the 23rd petal
             </p>
             <h3
               id="letter-title"
-              className="mt-2 font-serif text-[1.7rem] leading-tight text-velvet-plum sm:text-3xl"
+              className="mt-2 font-serif text-[clamp(1.4rem,6.4vw,1.9rem)] leading-tight text-balance text-velvet-plum sm:text-3xl"
               style={{ fontVariationSettings: '"SOFT" 100, "WONK" 1, "opsz" 72' }}
             >
               Happy 23rd Birthday, <em className="italic">Marchi</em>
@@ -482,7 +482,7 @@ function LetterModal({
             whileTap={reduce ? undefined : { scale: 0.88 }}
             transition={SPRING_TACTILE}
             aria-label="Close letter"
-            className="grid size-9 shrink-0 place-items-center rounded-full border border-bruised-lavender/30 bg-linen-deep/80 text-velvet-plum transition-colors hover:bg-petal-lilac/45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dusk-amber"
+            className="grid size-11 shrink-0 touch-manipulation place-items-center rounded-full border border-bruised-lavender/30 bg-linen-deep/80 text-velvet-plum transition-colors hover:bg-petal-lilac/45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dusk-amber"
           >
             <X className="size-4" aria-hidden />
           </motion.button>
@@ -492,9 +492,9 @@ function LetterModal({
         <div
           tabIndex={0}
           aria-label="Letter text"
-          className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 py-6 [mask-image:linear-gradient(to_bottom,transparent,black_1.25rem,black_calc(100%-1.75rem),transparent)] focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-dusk-amber/60 sm:px-9"
+          className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain p-6 sm:p-8 [mask-image:linear-gradient(to_bottom,transparent,black_1.25rem,black_calc(100%-1.75rem),transparent)] focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-dusk-amber/60"
         >
-          <div className="space-y-4 text-[0.98rem] leading-[1.75] whitespace-pre-line text-ink/90">
+          <div className="space-y-4 text-base leading-[1.8] whitespace-pre-line text-ink/90 sm:space-y-5 sm:leading-[1.85]">
             {LETTER_PARAGRAPHS.map((p, i) => (
               <p key={i}>{p}</p>
             ))}
@@ -502,8 +502,8 @@ function LetterModal({
         </div>
 
         {/* Footer */}
-        <div className="relative flex flex-col items-center gap-2 border-t border-bruised-lavender/25 px-6 py-4 sm:flex-row sm:justify-between sm:px-9">
-          <p className="font-mono text-[0.6rem] tracking-[0.22em] text-ink/50 uppercase">
+        <div className="relative z-10 flex items-center justify-center gap-2 border-t border-bruised-lavender/25 px-6 py-3 sm:justify-between sm:px-8 sm:py-4">
+          <p className={`font-mono text-[0.6rem] tracking-[0.22em] text-ink/50 uppercase ${saveFailed ? "" : "hidden sm:block"}`}>
             {saveFailed ? "Couldn’t save — try again" : "Keep a copy"}
           </p>
           <motion.button
@@ -513,7 +513,7 @@ function LetterModal({
             whileHover={reduce || saving ? undefined : { y: -2 }}
             whileTap={reduce || saving ? undefined : { scale: 0.96, y: 0 }}
             transition={SPRING_TACTILE}
-            className="flex items-center gap-2 rounded-full bg-velvet-plum px-5 py-2.5 text-sm text-linen shadow-lg shadow-velvet-plum/30 transition-shadow hover:shadow-xl hover:shadow-dusk-amber/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dusk-amber disabled:opacity-70"
+            className="flex min-h-11 touch-manipulation items-center gap-2 rounded-full bg-velvet-plum px-5 py-2.5 text-sm text-linen shadow-lg shadow-velvet-plum/30 transition-shadow hover:shadow-xl hover:shadow-dusk-amber/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dusk-amber disabled:opacity-70"
           >
             {saving ? (
               <LoaderCircle className="size-4 animate-spin" aria-hidden />
@@ -570,6 +570,11 @@ const DOF_NEAR = "blur(3px) brightness(0.88) saturate(0.9)";
  * Where the camera must sit to frame the sunlit bloom in macro: its 23 petals fill the
  * frame (clear of the orchid rails on either edge), head just above centre, so the stem
  * still runs down into the blurred foreground leaves.
+ *
+ * The frame is whatever the garden viewport measures right now, so this adapts to any
+ * aspect: a short, wide band on a phone is limited by its height (the head takes ~2/3 of
+ * it), a squarer tablet pane by its width less the rails. The focal offset always puts the
+ * bloom's centre on the horizontal midline, wherever `xMidYMax slice` placed it.
  */
 function cameraOnHero(w: number, h: number): Camera {
   if (w === 0 || h === 0) return CAMERA_REST;
@@ -577,14 +582,19 @@ function cameraOnHero(w: number, h: number): Camera {
   const s = Math.max(w / WORLD_W, h / WORLD_H);
   const px = (w - WORLD_W * s) / 2 + HERO.x * s;
   const py = h - WORLD_H * s + HERO.y * s;
-  const rail = w < 640 ? 46 : w < 768 ? 66 : 80;
+  // Slim rails on phones, so the head may use nearly the full width; wider rails on tablets.
+  const rail = w < 640 ? 44 : w < 768 ? 66 : 80;
   const head = 2 * HEAD_REACH * HERO.k * s;
-  const scale = Math.min(4.2, Math.max(1.5, Math.min(w - rail * 2, h * 0.64) / head));
+  // Short panes (phones) spare the mask fade top and bottom; tall ones can use more of their height.
+  const tall = h / w > 0.8;
+  const fit = Math.min(w - rail * 2, h * (tall ? 0.72 : 0.62));
+  const scale = Math.min(5.5, Math.max(1.5, fit / head));
+  const focusY = tall ? 0.48 : 0.46;
   // Transform origin is the frame centre: p' = c + t + scale·(p − c).
   return {
     scale,
     x: -(px - w / 2) * scale,
-    y: h * 0.46 - h / 2 - (py - h / 2) * scale,
+    y: h * focusY - h / 2 - (py - h / 2) * scale,
   };
 }
 
@@ -1216,8 +1226,10 @@ function Garden({ resetKey }: Readonly<{ resetKey: number }>) {
     const rect = el.getBoundingClientRect();
     const vh = window.innerHeight;
     const block = rect.height + PANEL_HEIGHT;
-    if (rect.top >= 0 && rect.top + block <= vh) return;
-    const top = Math.max(8, (vh - block) / 2);
+    // On phones the vinyl pill floats over the top ~70px, so keep the garden clear of it.
+    const clear = window.innerWidth < 640 ? 72 : 8;
+    if (rect.top >= clear && rect.top + block <= vh) return;
+    const top = Math.max(clear, (vh - block) / 2);
     void smoothScrollTo(window.scrollY + rect.top - top, 1.2);
   };
 
@@ -1411,7 +1423,7 @@ function Garden({ resetKey }: Readonly<{ resetKey: number }>) {
     <section
       id="garden"
       aria-labelledby="garden-heading"
-      className="relative flex flex-col items-center overflow-hidden pt-16 pb-20 sm:pt-20 sm:pb-24"
+      className="relative flex flex-col items-center overflow-hidden pt-20 pb-20 sm:pt-24 sm:pb-24"
     >
       {/* Backdrop: a lavender bloom of light on linen behind the heading */}
       <div aria-hidden className="pointer-events-none absolute inset-0">
@@ -1424,7 +1436,7 @@ function Garden({ resetKey }: Readonly<{ resetKey: number }>) {
         initial="hidden"
         whileInView="shown"
         viewport={{ once: true, amount: 0.6 }}
-        className="relative z-10 max-w-xl px-12 text-center sm:px-20 md:px-0"
+        className="relative z-10 max-w-xl px-11 text-center sm:px-20 md:px-0"
       >
         <motion.p variants={rise} className="font-mono text-[0.66rem] tracking-[0.34em] text-dusk-amber uppercase">
           Petals Picking by You
@@ -1445,7 +1457,7 @@ function Garden({ resetKey }: Readonly<{ resetKey: number }>) {
       {/* ── The garden viewport: a camera over four depth layers ───── */}
       <div
         ref={viewportRef}
-        className="relative mt-4 h-[min(30rem,64svh)] w-full overflow-hidden [mask-image:linear-gradient(to_bottom,transparent,black_10%,black_88%,transparent)] sm:h-[clamp(28rem,min(52vw,74svh),52rem)]"
+        className="relative mt-4 h-[clamp(18rem,calc(100svh-16rem),30rem)] w-full touch-manipulation overflow-hidden [mask-image:linear-gradient(to_bottom,transparent,black_10%,black_88%,transparent)] sm:h-[clamp(28rem,min(52vw,74svh),52rem)] sm:portrait:h-[clamp(30rem,min(68vw,56svh),50rem)]"
       >
         <motion.div className="absolute inset-0" initial={false} animate={camera} transition={cameraT}>
           {/* 1 · Far hills */}
@@ -1733,7 +1745,7 @@ function Garden({ resetKey }: Readonly<{ resetKey: number }>) {
       </div>
 
       {/* ── Controls: the hint pill crossfades into the plucking game ─ */}
-      <div className="relative z-10 -mt-2 flex min-h-[10.5rem] w-full flex-col items-center px-6 sm:px-20">
+      <div className="relative z-10 -mt-2 flex min-h-[10.5rem] w-full touch-manipulation flex-col items-center px-6 sm:px-20">
         <AnimatePresence mode="wait" initial={false}>
           {chosen ? (
             <motion.div
@@ -1761,7 +1773,7 @@ function Garden({ resetKey }: Readonly<{ resetKey: number }>) {
                     whileHover={reduce ? undefined : { y: -2 }}
                     whileTap={reduce ? undefined : { scale: 0.96 }}
                     transition={SPRING_TACTILE}
-                    className="flex items-center gap-2 rounded-full border border-bruised-lavender/40 bg-linen/85 px-5 py-2.5 text-sm text-velvet-plum shadow-md shadow-velvet-plum/15 backdrop-blur-lg transition-colors hover:bg-petal-lilac/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dusk-amber"
+                    className="flex min-h-11 touch-manipulation items-center gap-2 rounded-full border border-bruised-lavender/40 bg-linen/85 px-5 py-2.5 text-sm text-velvet-plum shadow-md shadow-velvet-plum/15 backdrop-blur-lg transition-colors hover:bg-petal-lilac/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dusk-amber"
                   >
                     <MailOpen className="size-4" aria-hidden />
                     Read Letter Again
@@ -1774,7 +1786,7 @@ function Garden({ resetKey }: Readonly<{ resetKey: number }>) {
                     whileHover={reduce ? undefined : { y: -2 }}
                     whileTap={reduce ? undefined : { scale: 0.96 }}
                     transition={{ ...SPRING_TACTILE, delay: 0.06 }}
-                    className="flex items-center gap-2 rounded-full border border-bruised-lavender/40 bg-linen/85 px-5 py-2.5 text-sm text-velvet-plum shadow-md shadow-velvet-plum/15 backdrop-blur-lg transition-[background-color,box-shadow] hover:bg-petal-lilac/30 hover:shadow-lg hover:shadow-dusk-amber/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dusk-amber"
+                    className="flex min-h-11 touch-manipulation items-center gap-2 rounded-full border border-bruised-lavender/40 bg-linen/85 px-5 py-2.5 text-sm text-velvet-plum shadow-md shadow-velvet-plum/15 backdrop-blur-lg transition-[background-color,box-shadow] hover:bg-petal-lilac/30 hover:shadow-lg hover:shadow-dusk-amber/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dusk-amber"
                   >
                     <RotateCcw className="size-4" aria-hidden />
                     Rewind Petals
@@ -1798,7 +1810,7 @@ function Garden({ resetKey }: Readonly<{ resetKey: number }>) {
                   whileTap={reduce ? undefined : { scale: 0.95, y: 0 }}
                   transition={SPRING_TACTILE}
                   aria-label={`Pluck a petal, ${count} of ${TOTAL_PETALS} plucked`}
-                  className="flex items-center gap-2 rounded-full bg-velvet-plum px-6 py-3 font-serif text-base text-linen shadow-lg shadow-velvet-plum/30 transition-[box-shadow,opacity] hover:shadow-xl hover:shadow-dusk-amber/35 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-dusk-amber aria-disabled:opacity-60"
+                  className="flex min-h-11 touch-manipulation items-center gap-2 rounded-full bg-velvet-plum px-6 py-3 font-serif text-base text-linen shadow-lg shadow-velvet-plum/30 transition-[box-shadow,opacity] hover:shadow-xl hover:shadow-dusk-amber/35 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-dusk-amber aria-disabled:opacity-60"
                   style={{ fontVariationSettings: '"SOFT" 100, "opsz" 24' }}
                 >
                   <Flower2 className="size-4" aria-hidden />
@@ -1840,7 +1852,7 @@ function Garden({ resetKey }: Readonly<{ resetKey: number }>) {
                   <Sun className="size-4" />
                 </motion.span>
                 <p
-                  className="font-serif text-[0.9rem] whitespace-nowrap text-velvet-plum italic sm:text-[0.98rem]"
+                  className="font-serif text-[0.9rem] leading-snug text-balance text-velvet-plum italic sm:text-[0.98rem] sm:whitespace-nowrap"
                   style={{ fontVariationSettings: '"SOFT" 100, "opsz" 24' }}
                 >
                   Tap the sunlit bloom in the garden…

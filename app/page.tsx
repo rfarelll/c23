@@ -37,7 +37,7 @@ function ClosingNote({ onRewind }: Readonly<{ onRewind: () => void }>) {
       {/* The room's dusk floor melting back into linen */}
       <div aria-hidden className="h-[24svh] bg-linear-to-b from-twilight-indigo via-velvet-plum/35 to-linen" />
 
-      <div className="relative flex flex-col items-center px-16 pt-6 pb-28 text-center sm:px-24 sm:pb-32">
+      <div className="relative flex flex-col items-center px-11 pt-6 pb-[max(7rem,calc(env(safe-area-inset-bottom)+5rem))] text-center sm:px-24 sm:pb-32">
         <div aria-hidden className="pointer-events-none absolute inset-0">
           <div className="absolute top-0 left-1/2 h-[30rem] w-[min(52rem,140vw)] -translate-x-1/2 -translate-y-1/4 rounded-full bg-[radial-gradient(closest-side,color-mix(in_oklab,var(--color-ember-gold)_32%,transparent),transparent)] blur-2xl" />
         </div>
@@ -86,7 +86,7 @@ function ClosingNote({ onRewind }: Readonly<{ onRewind: () => void }>) {
               whileHover={reduce ? undefined : { y: -2 }}
               whileTap={reduce ? undefined : { scale: 0.95, y: 0 }}
               transition={SPRING_TACTILE}
-              className="flex items-center gap-2.5 rounded-full bg-velvet-plum px-7 py-3.5 font-serif text-base text-linen shadow-lg shadow-velvet-plum/30 transition-shadow hover:shadow-xl hover:shadow-dusk-amber/40 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-dusk-amber"
+              className="flex min-h-11 touch-manipulation items-center gap-2.5 rounded-full bg-velvet-plum px-7 py-3.5 font-serif text-base text-linen shadow-lg shadow-velvet-plum/30 transition-shadow hover:shadow-xl hover:shadow-dusk-amber/40 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-dusk-amber"
               style={{ fontVariationSettings: '"SOFT" 100, "opsz" 24' }}
             >
               {/* One full counter-clockwise turn per rewind, unwinding with the glide */}
@@ -156,7 +156,7 @@ export default function Home() {
           the vinyl pill (z-50) and the modals. Growth tracks window scroll, top to bottom. */}
       <ScrollOrchids revealed={entered} />
 
-      <main className="flex min-h-dvh flex-1 flex-col" inert={!entered}>
+      <main className="flex min-h-dvh flex-1 flex-col overflow-x-clip" inert={!entered}>
         {/* Section 1 — Outside the chalet at dusk */}
         <AlpineExterior>
           <PhotoCarousel revealed={entered} />

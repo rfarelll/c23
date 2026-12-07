@@ -179,11 +179,11 @@ function TimberFrame({ children, counter }: Readonly<{ children: ReactNode; coun
       <Joint className="right-0 bottom-0 h-(--tb) w-(--t)" />
 
       {/* Carving and brass counter plate on the bottom rail */}
-      <div className="absolute inset-x-(--t) bottom-0 flex h-(--tb) items-center justify-center py-[clamp(6px,1.6vw,10px)]">
+      <div className="absolute inset-x-(--t) bottom-0 flex h-(--tb) items-center justify-center py-[clamp(4px,1.6vw,10px)]">
         <OrchidEtching />
         <p
           aria-hidden
-          className="absolute right-2 rounded-[2px] bg-dusk-amber px-1.5 py-px font-mono text-[0.55rem] tracking-[0.16em] text-ink tabular-nums shadow-sm shadow-ink/50 sm:right-3 sm:text-[0.6rem]"
+          className="absolute right-1.5 rounded-[2px] bg-dusk-amber px-1 py-px font-mono text-[0.5rem] tracking-[0.12em] text-ink tabular-nums shadow-sm shadow-ink/50 sm:right-3 sm:px-1.5 sm:text-[0.6rem] sm:tracking-[0.16em]"
         >
           {counter}
         </p>
@@ -271,9 +271,11 @@ export default function PhotoCarousel({ revealed = true }: Readonly<PhotoCarouse
     setHovering(false);
   };
 
+  // Swipe left → next, right → previous. A short flick counts too, as long as it is mostly sideways.
   const onPanEnd = (_: unknown, info: PanInfo) => {
     const { x, y } = info.offset;
-    if (Math.abs(x) > 48 && Math.abs(x) > Math.abs(y) * 1.2) go(x < 0 ? 1 : -1);
+    const flick = Math.abs(info.velocity.x) > 420 && Math.abs(x) > 24;
+    if ((Math.abs(x) > 48 || flick) && Math.abs(x) > Math.abs(y) * 1.2) go(x < 0 ? 1 : -1);
   };
 
   const onKeyDown = (e: KeyboardEvent<HTMLElement>) => {
@@ -295,16 +297,16 @@ export default function PhotoCarousel({ revealed = true }: Readonly<PhotoCarouse
       variants={stagger(0.14, 0.35)}
       initial="hidden"
       animate={revealed ? "shown" : "hidden"}
-      // Side padding matches the orchid rails (w-14 / sm:w-20 / md:w-24) so the vines frame,
+      // Side padding matches the orchid rails (w-9 / sm:w-20 / md:w-24) so the vines frame,
       // never cover, the gallery. The deep bottom padding leaves the ridges and chalet in view.
-      className="mx-auto flex w-full max-w-5xl flex-col items-center px-14 pt-28 pb-[clamp(9rem,24vw,21rem)] sm:px-20 sm:pt-32 md:px-24 lg:pt-36"
+      className="mx-auto flex w-full max-w-5xl flex-col items-center px-11 pt-24 pb-[clamp(9rem,24vw,21rem)] sm:px-20 sm:pt-32 md:px-24 lg:pt-36"
     >
       {/* ── Editorial headline ─────────────────────────────────── */}
       <header className="text-center">
         <motion.h1
           id="chalet-heading"
           variants={rise}
-          className="font-serif text-[clamp(2.4rem,8vw,4.8rem)] leading-[0.92] tracking-[-0.015em] text-orchid-white [text-shadow:0_2px_24px_color-mix(in_oklab,var(--color-twilight-indigo)_70%,transparent)]"
+          className="font-serif text-[clamp(1.9rem,8.6vw,4.8rem)] leading-[0.92] tracking-[-0.015em] text-balance text-orchid-white [text-shadow:0_2px_24px_color-mix(in_oklab,var(--color-twilight-indigo)_70%,transparent)]"
           style={{ fontVariationSettings: '"SOFT" 100, "WONK" 0, "opsz" 144' }}
         >
           <span className="block font-light italic" style={{ fontVariationSettings: '"SOFT" 100, "WONK" 1, "opsz" 144' }}>
@@ -342,13 +344,16 @@ export default function PhotoCarousel({ revealed = true }: Readonly<PhotoCarouse
               onPointerMove={onPointerMove}
               onPointerEnter={onPointerEnter}
               onPointerLeave={onPointerLeave}
-              className="relative mx-auto transition-[width] duration-700 ease-out"
+              onPanEnd={onPanEnd}
+              // --ph is the tallest the photo may be (55dvh phones, 65dvh larger), so it is never cropped:
+              // the frame narrows to the picture's own ratio instead.
+              className="relative mx-auto touch-pan-y transition-[width] duration-700 ease-out [--ph:calc(var(--dvh)*55)] sm:[--ph:calc(var(--dvh)*65)]"
               style={{
                 ...(reduce ? {} : { rotateX, rotateY, transformStyle: "preserve-3d" as const }),
-                "--t": "clamp(14px, 3.4vw, 22px)",
-                "--tb": "clamp(30px, 7vw, 44px)",
-                "--m": "clamp(8px, 2vw, 12px)",
-                width: `min(100%, calc(65vh * ${ratio} + 2 * (var(--t) + var(--m))))`,
+                "--t": "clamp(11px, 3.4vw, 22px)",
+                "--tb": "clamp(26px, 7vw, 44px)",
+                "--m": "clamp(6px, 2vw, 12px)",
+                width: `min(100%, calc(var(--ph) * ${ratio} + 2 * (var(--t) + var(--m))))`,
               } as CSSProperties}
             >
               {/* Ember backlight against the dusk sky */}
@@ -362,8 +367,7 @@ export default function PhotoCarousel({ revealed = true }: Readonly<PhotoCarouse
                 <div className="bg-linen-deep p-(--m) shadow-[inset_0_2px_10px_color-mix(in_oklab,var(--color-ink)_32%,transparent)]">
                   {/* The photograph, ringed by a gold fillet */}
                   <motion.div
-                    onPanEnd={onPanEnd}
-                    style={{ touchAction: "pan-y", aspectRatio: ratio }}
+                    style={{ aspectRatio: ratio }}
                     className="relative w-full overflow-hidden rounded-sm bg-linen ring-1 ring-dusk-amber/60 ring-offset-[3px] ring-offset-linen-deep"
                   >
                     <div
@@ -429,8 +433,8 @@ export default function PhotoCarousel({ revealed = true }: Readonly<PhotoCarouse
               </TimberFrame>
 
               {/* Wisteria draping from the top joints, over the beams rather than the photo */}
-              <Wisteria className="absolute -top-3 -left-5 z-10 w-14 sm:-left-14 sm:w-[clamp(4.5rem,10vw,6.5rem)]" delay={0.4} />
-              <Wisteria flip className="absolute -top-2 -right-4 z-10 w-12 sm:-right-12 sm:w-[clamp(4rem,8.5vw,5.5rem)]" delay={2.2} />
+              <Wisteria className="absolute -top-2 -left-3 z-10 w-10 sm:-top-3 sm:-left-14 sm:w-[clamp(4.5rem,10vw,6.5rem)]" delay={0.4} />
+              <Wisteria flip className="absolute -top-1.5 -right-3 z-10 w-9 sm:-top-2 sm:-right-12 sm:w-[clamp(4rem,8.5vw,5.5rem)]" delay={2.2} />
             </motion.div>
           </div>
 
@@ -442,7 +446,7 @@ export default function PhotoCarousel({ revealed = true }: Readonly<PhotoCarouse
               whileTap={reduce ? undefined : { scale: 0.88 }}
               transition={SPRING_TACTILE}
               aria-label="Previous photo"
-              className="grid size-9 place-items-center rounded-full text-velvet-plum transition-colors hover:bg-petal-lilac/45 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-dusk-amber"
+              className="grid size-11 touch-manipulation place-items-center rounded-full text-velvet-plum transition-colors hover:bg-petal-lilac/45 sm:size-9 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-dusk-amber"
             >
               <ChevronLeft className="size-4" aria-hidden />
             </motion.button>
@@ -457,7 +461,7 @@ export default function PhotoCarousel({ revealed = true }: Readonly<PhotoCarouse
                     onClick={() => goTo(i)}
                     aria-label={`Show photo ${i + 1} of ${PHOTO_COUNT}`}
                     aria-current={active ? "true" : undefined}
-                    className="group grid h-6 w-4 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-dusk-amber sm:w-5"
+                    className="group grid h-8 w-3.5 touch-manipulation place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-dusk-amber sm:w-5"
                   >
                     <span
                       className={`relative block h-1.5 overflow-hidden rounded-full transition-[width,background-color] duration-500 ${
@@ -487,7 +491,7 @@ export default function PhotoCarousel({ revealed = true }: Readonly<PhotoCarouse
               whileTap={reduce ? undefined : { scale: 0.88 }}
               transition={SPRING_TACTILE}
               aria-label="Next photo"
-              className="grid size-9 place-items-center rounded-full text-velvet-plum transition-colors hover:bg-petal-lilac/45 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-dusk-amber"
+              className="grid size-11 touch-manipulation place-items-center rounded-full text-velvet-plum transition-colors hover:bg-petal-lilac/45 sm:size-9 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-dusk-amber"
             >
               <ChevronRight className="size-4" aria-hidden />
             </motion.button>
@@ -496,7 +500,7 @@ export default function PhotoCarousel({ revealed = true }: Readonly<PhotoCarouse
           <button
             type="button"
             onClick={() => setAutoChoice(!autoPlay)}
-            className="mt-3 flex min-h-8 items-center gap-1.5 rounded-full border border-bruised-lavender/25 bg-linen/70 px-3.5 py-1.5 font-mono text-[0.62rem] tracking-[0.22em] text-ink/75 uppercase shadow-md shadow-twilight-indigo/20 backdrop-blur-lg transition-colors hover:text-velvet-plum focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-dusk-amber"
+            className="mt-3 flex min-h-11 touch-manipulation items-center gap-1.5 rounded-full border border-bruised-lavender/25 bg-linen/70 px-3.5 py-1.5 font-mono text-[0.62rem] tracking-[0.22em] text-ink/75 uppercase shadow-md shadow-twilight-indigo/20 backdrop-blur-lg transition-colors hover:text-velvet-plum focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-dusk-amber sm:min-h-8"
           >
             {autoPlay ? (
               <Pause className="size-3 fill-current" aria-hidden />

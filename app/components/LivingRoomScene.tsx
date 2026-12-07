@@ -40,7 +40,7 @@ const CHANNEL_COUNT = TV_CHANNELS.length;
 const pad2 = (n: number) => String(n).padStart(2, "0");
 
 /* ───────────────────────────────────────────────────────────────
-   Camera choreography across the 300vh track (scroll progress 0 → 1)
+   Camera choreography across the 300svh track (scroll progress 0 → 1)
    ─────────────────────────────────────────────────────────────── */
 
 /** 0 → 38%: through the window. 38 → 85%: push in on the TV. 85 → 100%: hold. */
@@ -58,14 +58,20 @@ const TV_CENTRED = `${(-(TV_FOCUS_Y - 0.5) * 100).toFixed(2)}%`;
 
 /**
  * Layout variables, all in viewport units so every aspect ratio frames the
- * same shot. `--tv` is the cabinet width (440 room units). At 1.55× the
- * composition is 1.62 × `--tv` wide and 1.74 × `--tv` tall, so it is sized to
- * fit the width less the orchid rails (5rem), and the height less the vinyl
- * pill on top (6rem) and a little floor (1.5rem). `--lift` drops the room box
- * by half that difference so the TV sits in the middle of the free band.
+ * same shot. `--tv` is the cabinet width (440 room units). At the full 1.55×
+ * zoom the composition — cats, 4:3 glass and the 01–07 / CH ▲▼ panel — is
+ * 1.62 × `--tv` wide and 1.74 × `--tv` tall. That is the zoom cap: `--tv` is
+ * the smaller of
+ *   · the width: 94vw at most, and the viewport less the orchid rails
+ *     (`--rails`, set per breakpoint on the stage), and
+ *   · the height less the vinyl pill on top (6rem) and a little floor (1.5rem),
+ * so on a 375px phone or a 768px tablet nothing clips at the sides or bottom.
+ * Heights use `svh` (the smallest the viewport gets), so the fit holds even
+ * while the mobile address bar is showing. `--lift` drops the room box by half
+ * that difference so the TV sits in the middle of the free band.
  */
 const STAGE_VARS = {
-  "--tv": "min(calc((100vw - 5rem) / 1.62), calc((100svh - 7.5rem) / 1.74))",
+  "--tv": "min(calc(min(94vw, calc(100vw - var(--rails))) / 1.62), calc((100svh - 7.5rem) / 1.74))",
   "--room": "calc(var(--tv) * 25 / 11)",
   "--lift": "2.25rem",
   "--win-h": "min(52svh, 87.8vw)",
@@ -2007,6 +2013,13 @@ function TestCard({ channel, title }: Readonly<{ channel: number; title: string 
   );
 }
 
+/**
+ * A fingertip needs 44 CSS px on screen. The room sits under a 1.55× camera at full
+ * zoom, so a hit area of 44/1.55 room-px is enough; on bigger screens the drawn
+ * control already exceeds it and the minimum never bites.
+ */
+const HIT = "after:min-h-[calc(44px/1.55)] after:min-w-[calc(44px/1.55)]";
+
 function ChannelButton({
   dir,
   rect,
@@ -2020,7 +2033,10 @@ function ChannelButton({
       aria-label={dir > 0 ? "Channel up" : "Channel down"}
       whileTap={reduce ? undefined : { scale: 0.95 }}
       transition={SPRING_TACTILE}
-      className="absolute flex cursor-pointer items-center justify-center gap-[0.5cqw] rounded-[1.2cqw] border border-chalet-cedar/40 bg-linear-to-b from-orchid-white to-linen-deep font-mono text-[1.45cqw] font-medium tracking-[0.08em] text-velvet-plum shadow-[0_0.45cqw_0_var(--color-chalet-cedar)] transition-[translate,box-shadow,background-color] hover:to-petal-lilac/70 focus-visible:outline-[length:0.35cqw] focus-visible:outline-offset-[0.25cqw] focus-visible:outline-dusk-amber active:translate-y-[0.35cqw] active:shadow-[0_0.1cqw_0_var(--color-chalet-cedar)]"
+      className={`absolute flex cursor-pointer touch-manipulation items-center justify-center gap-[0.5cqw] rounded-[1.2cqw] border border-chalet-cedar/40 bg-linear-to-b from-orchid-white to-linen-deep font-mono text-[1.45cqw] font-medium tracking-[0.08em] text-velvet-plum shadow-[0_0.45cqw_0_var(--color-chalet-cedar)] transition-[translate,box-shadow,background-color] hover:to-petal-lilac/70 focus-visible:outline-[length:0.35cqw] focus-visible:outline-offset-[0.25cqw] focus-visible:outline-dusk-amber active:translate-y-[0.35cqw] active:shadow-[0_0.1cqw_0_var(--color-chalet-cedar)] after:absolute after:left-1/2 after:h-full after:w-full after:-translate-x-1/2 ${HIT} ${
+        // Grow away from the neighbouring button, so the two hit areas never overlap.
+        dir > 0 ? "after:bottom-0" : "after:top-0"
+      }`}
       style={place(rect)}
     >
       <span aria-hidden>CH</span>
@@ -2168,7 +2184,9 @@ function CrtTv({ armed, visible, keysLive, reduce, onVideoPlay, onVideoPause, on
             ref={videoRef}
             src={show.src}
             preload="metadata"
+            // Inline on iPhone and iPad: the tape plays inside the CRT glass, never in the native player.
             playsInline
+            {...{ "webkit-playsinline": "true" }}
             aria-label={`Channel ${pad2(channel + 1)}: ${show.title}`}
             className={`absolute inset-y-0 bg-twilight-indigo/95 object-cover transition-opacity duration-300 ${ratio >= 1 ? "h-full w-auto min-w-full max-w-none -translate-x-1/2 left-1/2 object-center" : "left-0 size-full object-[50%_20%]"} ${isMissing ? "opacity-0" : "opacity-100"}`}
             onLoadedMetadata={(e) => {
@@ -2238,28 +2256,28 @@ function CrtTv({ armed, visible, keysLive, reduce, onVideoPlay, onVideoPause, on
           <motion.div
             key={`${flips}-${playing}`}
             aria-hidden
-            className="pointer-events-none absolute top-[10%] left-[11%] max-w-[64%]"
+            className="pointer-events-none absolute top-[9%] left-[10%] max-w-[72%]"
             initial={{ opacity: 1 }}
             animate={{ opacity: playing ? 0 : 1 }}
             transition={{ delay: playing ? 2.5 : 0, duration: 0.5 }}
           >
-            <p className="font-mono text-[1.5cqw] leading-none tracking-[0.14em] text-ember-gold tabular-nums" style={{ textShadow: LED_GLOW }}>
+            <p className="font-mono text-[max(1.5cqw,6.5px)] leading-none tracking-[0.14em] text-ember-gold tabular-nums" style={{ textShadow: LED_GLOW }}>
               CH {pad2(channel + 1)}
               <span className="text-ember-gold/55"> / {pad2(CHANNEL_COUNT)}</span>
             </p>
             <p
-              className="mt-[0.6cqw] font-serif text-[2cqw] leading-none text-linen italic"
+              className="mt-[max(0.6cqw,2px)] font-serif text-[max(2cqw,8.5px)] leading-none text-linen italic"
               style={{ textShadow: OSD_GLOW, fontVariationSettings: '"SOFT" 100, "WONK" 1, "opsz" 36' }}
             >
               {show.title}
             </p>
-            <p className="mt-[0.6cqw] font-mono text-[1.05cqw] leading-none tracking-[0.2em] text-linen/60 uppercase">
+            <p className="mt-[max(0.6cqw,2px)] font-mono text-[max(1.05cqw,5.5px)] leading-none tracking-[0.18em] text-linen/70 uppercase">
               Week of Wishes
             </p>
           </motion.div>
         )}
         {!isMissing && progress > 0 && (
-          <div aria-hidden className="pointer-events-none absolute inset-x-[12%] bottom-[7%] h-[0.3cqw] overflow-hidden rounded-full bg-orchid-white/15">
+          <div aria-hidden className="pointer-events-none absolute inset-x-[12%] bottom-[7%] h-[max(0.3cqw,1.5px)] overflow-hidden rounded-full bg-orchid-white/15">
             <div className="h-full rounded-full bg-dusk-amber" style={{ width: `${progress * 100}%` }} />
           </div>
         )}
@@ -2269,7 +2287,7 @@ function CrtTv({ armed, visible, keysLive, reduce, onVideoPlay, onVideoPause, on
             type="button"
             onClick={toggle}
             aria-label={playing ? `Pause ${show.title}` : `Play ${show.title}`}
-            className="group absolute inset-0 grid cursor-pointer place-items-center focus-visible:outline-none"
+            className="group absolute inset-0 grid cursor-pointer touch-manipulation place-items-center focus-visible:outline-none"
           >
             {playing ? (
               <span className="grid size-[6cqw] place-items-center rounded-full bg-linen/70 text-velvet-plum opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-visible:opacity-100 group-focus-visible:ring-[length:0.4cqw] group-focus-visible:ring-dusk-amber">
@@ -2315,7 +2333,7 @@ function CrtTv({ armed, visible, keysLive, reduce, onVideoPlay, onVideoPause, on
         aria-pressed={muted}
         whileTap={reduce ? undefined : { rotate: muted ? -60 : 60, scale: 0.94 }}
         transition={SPRING_TACTILE}
-        className="absolute grid cursor-pointer place-items-center rounded-full text-ink/75 transition-colors hover:text-velvet-plum focus-visible:outline-[length:0.35cqw] focus-visible:outline-offset-[0.25cqw] focus-visible:outline-dusk-amber"
+        className={`absolute grid cursor-pointer touch-manipulation place-items-center rounded-full text-ink/75 transition-colors hover:text-velvet-plum focus-visible:outline-[length:0.35cqw] focus-visible:outline-offset-[0.25cqw] focus-visible:outline-dusk-amber after:absolute after:top-1/2 after:left-1/2 after:size-full after:-translate-1/2 after:rounded-full ${HIT}`}
         style={place(DIAL)}
       >
         {muted ? (
@@ -2384,8 +2402,8 @@ export default function LivingRoomScene({
     <section id="living-room" aria-labelledby="living-room-heading" className="relative">
       <ChaletEave />
 
-      <div ref={trackRef} className="relative h-[300vh]">
-        <div ref={stageRef} className="sticky top-0 h-svh w-full overflow-hidden bg-twilight-indigo" style={STAGE_VARS}>
+      <div ref={trackRef} className="relative h-[300svh]">
+        <div ref={stageRef} className="h-stage sticky top-0 w-full overflow-hidden bg-twilight-indigo [--rails:5rem] sm:[--rails:10rem] md:[--rails:12rem]" style={STAGE_VARS}>
           {/* ── The room, under the camera ─────────────────────────── */}
           <motion.div
             className="absolute @container"
@@ -2413,7 +2431,7 @@ export default function LivingRoomScene({
             {/* Control hint, engraved on the nameplate beneath the bezel */}
             <motion.p
               aria-hidden
-              className="pointer-events-none absolute flex items-center justify-center font-sans text-[max(1.05cqw,6px)] leading-none font-medium whitespace-nowrap text-linen/80"
+              className="pointer-events-none absolute flex items-center justify-center font-sans text-[max(1.05cqw,6.5px)] leading-none font-medium whitespace-nowrap text-linen/80"
               style={{ ...place(PLAQUE), opacity: hintOpacity }}
             >
               {/* The long version only where there's a keyboard and the plaque is wide enough */}
@@ -2480,7 +2498,7 @@ export default function LivingRoomScene({
           </motion.div>
 
           <motion.div
-            className="pointer-events-none absolute inset-x-0 px-16 text-center"
+            className="pointer-events-none absolute inset-x-0 px-12 text-center sm:px-16"
             style={{
               top: "calc(42% + var(--win-h) * 0.76 + 0.75rem)",
               opacity: introOpacity,

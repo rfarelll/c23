@@ -546,7 +546,7 @@ export default function AlpineExterior({ children }: Readonly<AlpineExteriorProp
 
         {/* Lily-of-the-valley tucked into the foothills, clear of the chalet and the edge vines */}
         <LilyOfTheValley
-          className="absolute bottom-[26%] left-[max(4.25rem,9%)] w-[clamp(3.25rem,8vw,5.75rem)] opacity-90"
+          className="absolute bottom-[26%] left-[max(3rem,9%)] w-[clamp(3.25rem,8vw,5.75rem)] opacity-90"
           delay={0.5}
         />
         <LilyOfTheValley
@@ -570,7 +570,7 @@ export default function AlpineExterior({ children }: Readonly<AlpineExteriorProp
         whileHover={reduce ? undefined : { y: -2, scale: 1.04 }}
         whileTap={reduce ? undefined : { scale: 0.95 }}
         transition={SPRING_TACTILE}
-        className="group absolute inset-x-0 bottom-5 z-10 mx-auto flex w-fit cursor-pointer flex-col items-center gap-1 rounded-full px-4 py-2 font-mono text-[0.65rem] tracking-[0.28em] text-ink/60 uppercase transition-colors hover:text-velvet-plum focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dusk-amber"
+        className="group absolute inset-x-0 bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-10 mx-auto flex min-h-11 w-fit cursor-pointer touch-manipulation flex-col items-center gap-1 rounded-full px-4 py-2 font-mono text-[0.65rem] tracking-[0.28em] text-ink/60 uppercase transition-colors hover:text-velvet-plum focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dusk-amber"
       >
         Down to the garden
         {/* Breathing float: sinks, fades a touch, and rises again. */}
