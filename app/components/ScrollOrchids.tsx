@@ -14,8 +14,9 @@ import { EASE_DUSK } from "../lib/motion";
 
 /* ───────────────────────────────────────────────────────────────
    Vine geometry. Each rail is a 100 × 1000 field where x = 0 is the
-   screen edge. Cubic segments are measured once so blossoms open
-   exactly as the drawn stem reaches them.
+   screen edge. Cubic segments are sampled once so leaves and blossoms
+   sit exactly on the stem; `f` is an anchor's height (0 top → 1 bottom),
+   which is what the scroll curtain reveals.
    ─────────────────────────────────────────────────────────────── */
 
 type Pt = readonly [number, number];
@@ -43,32 +44,22 @@ function measureVine(spec: VineSpec) {
     ...spec.segs.map(([c1, c2, e]) => `C${c1[0]} ${c1[1]} ${c2[0]} ${c2[1]} ${e[0]} ${e[1]}`),
   ].join(" ");
 
-  // Cumulative arc length per segment, sampled.
-  const samples: { len: number; pt: Pt }[][] = [];
-  let total = 0;
+  const samples: Pt[][] = [];
   let from = spec.start;
   for (const [c1, c2, e] of spec.segs) {
     const p0 = from;
-    const row: { len: number; pt: Pt }[] = [{ len: total, pt: p0 }];
-    let prev = p0;
-    for (let i = 1; i <= STEPS; i++) {
-      const pt = cubic(p0, c1, c2, e, i / STEPS);
-      total += Math.hypot(pt[0] - prev[0], pt[1] - prev[1]);
-      row.push({ len: total, pt });
-      prev = pt;
-    }
+    const row: Pt[] = [];
+    for (let i = 0; i <= STEPS; i++) row.push(cubic(p0, c1, c2, e, i / STEPS));
     samples.push(row);
     from = e;
   }
 
   const at = (seg: number, t: number): Anchor => {
-    const row = samples[seg];
-    const i = Math.round(t * STEPS);
-    const { len, pt } = row[i];
+    const pt = samples[seg][Math.round(t * STEPS)];
     return {
       x: Number(pt[0].toFixed(2)),
       y: Number(pt[1].toFixed(2)),
-      f: Number((len / total).toFixed(4)),
+      f: Number(Math.min(Math.max(pt[1] / 1000, 0), 1).toFixed(4)),
     };
   };
 
@@ -216,7 +207,7 @@ const RIGHT_GEOMETRY: RailGeometry = { main: measureVine(RIGHT.main), strand: me
 const HEAD_START = 0.08;
 
 /**
- * Bloom bands, in growth (vine-length) terms: top, upper-mid, lower-mid, bottom.
+ * Bloom bands, in growth (screen-height) terms: top, upper-mid, lower-mid, bottom.
  * A blossom opens inside the band its height falls in, but never before the
  * growing vine tip has actually reached it.
  */
@@ -283,20 +274,12 @@ function Blossom({
   // Wait for the vine tip, then unfurl across the rest of the band (at least a short beat).
   const openStart = Math.max(bandStart, f);
   const openEnd = Math.min(Math.max(bandEnd, openStart + 0.06), 1);
+  // Scroll only ever drives this div's transform and opacity: the bloom itself is a
+  // static drawing, so it is painted once and then just scaled, turned and faded.
   const open = useTransform(growth, [openStart, openEnd], [0, 1]);
   const appear = useTransform(growth, [f - 0.04, f], [0, 1]);
   const scale = useTransform(open, [0, 1], [0.38, 1]);
   const rotate = useTransform(open, [0, 1], [spec.tilt - 26, spec.tilt]);
-  const petalScale = useTransform(open, [0.12, 1], [0.3, 1]);
-  const budOpacity = useTransform(open, [0, 0.45], [1, 0]);
-  const flowerOpacity = useTransform(open, [0.05, 0.42], [0, 1]);
-
-  const petalStyle = {
-    scale: petalScale,
-    originX: 0.5,
-    originY: 1,
-    transformBox: "fill-box" as const,
-  };
 
   return (
     <motion.div
@@ -311,29 +294,30 @@ function Blossom({
         opacity: appear,
       }}
     >
-      <svg viewBox="-50 -50 100 100" className="size-full overflow-visible drop-shadow-[0_3px_6px_color-mix(in_oklab,var(--color-twilight-indigo)_35%,transparent)]">
+      <svg viewBox="-50 -50 100 100" className="size-full overflow-visible">
         {/* Pedicel back to the vine */}
         <path d="M-4 6 C-12 16 -24 22 -40 26" fill="none" stroke="var(--color-alpine-sage)" strokeWidth={2} strokeLinecap="round" />
 
         {/* Closed bud */}
-        <motion.g style={{ opacity: spec.bud ? 1 : budOpacity }}>
+        {spec.bud && (
+          <g>
           <path d="M0 -14 C-9 -10 -10 6 -2 12 C6 8 10 -8 0 -14Z" fill="var(--color-orchid-white)" stroke="var(--color-petal-lilac)" strokeWidth={1} />
           <path d="M-1 -10 C-4 -4 -4 4 -2 10" fill="none" stroke="var(--color-petal-lilac)" strokeWidth={1.4} strokeOpacity={0.8} />
           <path d="M-2 12 C-6 16 -8 18 -12 20" fill="none" stroke="var(--color-alpine-sage)" strokeWidth={1.6} />
-        </motion.g>
+          </g>
+        )}
 
         {!spec.bud && (
-          <motion.g style={{ opacity: flowerOpacity }}>
+          <g>
             {/* Sepals */}
             {[0, 128, -128].map((deg) => (
               <g key={deg} transform={`rotate(${deg})`}>
-                <motion.path
+                <path
                   d={deg === 0 ? SEPAL : LATERAL_SEPAL}
                   fill="url(#orchid-petal)"
                   stroke="var(--color-velvet-plum)"
                   strokeOpacity={0.2}
                   strokeWidth={0.6}
-                  style={petalStyle}
                 />
                 <path d="M0 -3 V-29" stroke="var(--color-petal-lilac)" strokeWidth={0.6} strokeOpacity={0.9} />
               </g>
@@ -341,7 +325,7 @@ function Blossom({
             {/* Broad petals with lilac veining */}
             {[-64, 64].map((deg) => (
               <g key={deg} transform={`rotate(${deg})`}>
-                <motion.g style={petalStyle}>
+                <g>
                   <path d={PETAL} fill="url(#orchid-petal)" stroke="var(--color-velvet-plum)" strokeOpacity={0.22} strokeWidth={0.6} />
                   <path
                     d="M0 -3 V-33 M0 -5 C-5 -12 -9 -22 -7 -31 M0 -5 C5 -12 9 -22 7 -31 M0 -8 C-9 -14 -14 -22 -14 -27 M0 -8 C9 -14 14 -22 14 -27"
@@ -350,7 +334,7 @@ function Blossom({
                     strokeWidth={0.55}
                     strokeOpacity={0.85}
                   />
-                </motion.g>
+                </g>
               </g>
             ))}
             {/* Lip: lilac lobes, plum striations, amber throat */}
@@ -365,7 +349,7 @@ function Blossom({
             {/* Column */}
             <path d="M-2.4 -1 C-2.8 -7 2.8 -7 2.4 -1 C1 1 -1 1 -2.4 -1Z" fill="var(--color-orchid-white)" stroke="var(--color-petal-lilac)" strokeWidth={0.5} />
             <circle cx={0} cy={-5} r={0.9} fill="var(--color-dusk-amber)" />
-          </motion.g>
+          </g>
         )}
       </svg>
     </motion.div>
@@ -388,18 +372,16 @@ function Leaf({ anchor, angle, growth }: { anchor: Anchor; angle: number; growth
   );
 }
 
-function Tendril({ anchor, flip, growth }: { anchor: Anchor; flip?: boolean; growth: MotionValue<number> }) {
-  const { x, y, f } = anchor;
-  const pathLength = useTransform(growth, [f, f + 0.06], [0, 1]);
+function Tendril({ anchor, flip }: { anchor: Anchor; flip?: boolean }) {
+  const { x, y } = anchor;
   const s = flip ? -1 : 1;
   return (
-    <motion.path
+    <path
       d={`M${x} ${y} c${8 * s} -10 ${18 * s} -6 ${14 * s} 4 c${-3 * s} 7 ${-10 * s} 4 ${-7 * s} -1`}
       fill="none"
       stroke="var(--color-alpine-sage)"
       strokeWidth={1.1}
       strokeLinecap="round"
-      style={{ pathLength }}
     />
   );
 }
@@ -416,47 +398,48 @@ function VineRail({
   side: "left" | "right";
 }) {
   const { main, strand } = geometry;
-  // The thinner strand trails the main stem a little.
-  const strandLength = useTransform(growth, [HEAD_START, 1], [0, 1]);
+  // Curtain reveal: the outer strip slides down from above the viewport while the
+  // inner drawing slides up by the same amount, so the vine stays put on screen and
+  // only its visible length changes. Both are plain translates on their own layers:
+  // scrolling never repaints a stroke (no pathLength, no viewBox, no filters).
+  const lift = useTransform(growth, (g) => (1 - Math.min(Math.max(g, 0), 1)) * 100);
+  const outerY = useTransform(lift, (v) => `${-v}%`);
+  const innerY = useTransform(lift, (v) => `${v}%`);
 
   return (
-    <div
-      // Each rail is its own GPU layer: a growing vine repaints a thin strip, not the whole
-      // full-screen overlay above every section.
-      className={`absolute inset-y-0 w-9 will-change-transform sm:w-20 md:w-24 ${
-        side === "left" ? "left-0" : "right-0 -scale-x-100"
+    <motion.div
+      className={`absolute inset-y-0 w-9 overflow-y-clip will-change-transform sm:w-20 md:w-24 ${
+        side === "left" ? "left-0" : "right-0"
       }`}
+      style={{ y: outerY }}
     >
-      <svg viewBox="0 0 100 1000" preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible">
-        <motion.path
-          d={strand.d}
-          fill="none"
-          stroke="var(--color-alpine-sage)"
-          strokeOpacity={0.65}
-          strokeWidth={1.4}
-          strokeLinecap="round"
-          style={{ pathLength: strandLength }}
-        />
-        <motion.path
-          d={main.d}
-          fill="none"
-          stroke="var(--color-alpine-sage)"
-          strokeWidth={2.6}
-          strokeLinecap="round"
-          style={{ pathLength: growth }}
-        />
-        {spec.tendrils.map((t) => (
-          <Tendril key={`${t.seg}-${t.t}`} anchor={main.at(t.seg, t.t)} flip={t.flip} growth={growth} />
-        ))}
-      </svg>
+      <motion.div
+        className={`absolute inset-0 will-change-transform ${side === "right" ? "-scale-x-100" : ""}`}
+        style={{ y: innerY }}
+      >
+        <svg viewBox="0 0 100 1000" preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible">
+          <path
+            d={strand.d}
+            fill="none"
+            stroke="var(--color-alpine-sage)"
+            strokeOpacity={0.65}
+            strokeWidth={1.4}
+            strokeLinecap="round"
+          />
+          <path d={main.d} fill="none" stroke="var(--color-alpine-sage)" strokeWidth={2.6} strokeLinecap="round" />
+          {spec.tendrils.map((t) => (
+            <Tendril key={`${t.seg}-${t.t}`} anchor={main.at(t.seg, t.t)} flip={t.flip} />
+          ))}
+        </svg>
 
-      {spec.leaves.map((l) => (
-        <Leaf key={`${l.seg}-${l.t}`} anchor={main.at(l.seg, l.t)} angle={l.angle} growth={growth} />
-      ))}
-      {spec.blossoms.map((b) => (
-        <Blossom key={`${b.seg}-${b.t}`} anchor={main.at(b.seg, b.t)} spec={b} growth={growth} />
-      ))}
-    </div>
+        {spec.leaves.map((l) => (
+          <Leaf key={`${l.seg}-${l.t}`} anchor={main.at(l.seg, l.t)} angle={l.angle} growth={growth} />
+        ))}
+        {spec.blossoms.map((b) => (
+          <Blossom key={`${b.seg}-${b.t}`} anchor={main.at(b.seg, b.t)} spec={b} growth={growth} />
+        ))}
+      </motion.div>
+    </motion.div>
   );
 }
 
@@ -470,7 +453,7 @@ export default function ScrollOrchids({ revealed = true }: Readonly<ScrollOrchid
 
   // Window scroll, no target: 0 at the top of the document, 1 at its very bottom.
   const target = useTransform(scrollYProgress, [0, 1], [HEAD_START, 1]);
-  const smooth = useSpring(target, { stiffness: 70, damping: 22, mass: 0.7 });
+  const smooth = useSpring(target, { stiffness: 70, damping: 22, mass: 0.7, restDelta: 0.01, restSpeed: 0.01 });
   const intro = useMotionValue(0);
 
   // The first sprout plays once on entry; after that, growth belongs to her scroll

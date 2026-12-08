@@ -20,12 +20,7 @@ import {
   animate,
   motion,
   useAnimationControls,
-  useAnimationFrame,
-  useInView,
   useMotionValue,
-  useSpring,
-  useTransform,
-  type MotionValue,
   type Transition,
 } from "framer-motion";
 import { Download, Flower2, LoaderCircle, MailOpen, RotateCcw, Sun, X } from "lucide-react";
@@ -40,7 +35,6 @@ import {
   useSyncExternalStore,
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
-  type ReactNode,
   type RefObject,
 } from "react";
 import { createPortal } from "react-dom";
@@ -432,7 +426,7 @@ function LetterModal({
         tabIndex={-1}
         aria-label="Close letter"
         onClick={onClose}
-        className="absolute inset-0 cursor-default bg-twilight-indigo/45 backdrop-blur-md"
+        className="absolute inset-0 cursor-default bg-twilight-indigo/60"
       />
 
       <motion.div
@@ -441,7 +435,7 @@ function LetterModal({
         aria-modal="true"
         aria-labelledby="letter-title"
         onKeyDown={onKeyDown}
-        className="relative flex h-[min(calc(var(--dvh)*82),46rem)] max-h-[calc(var(--dvh)*82)] w-[92vw] max-w-xl flex-col overflow-hidden rounded-[1.75rem] border border-bruised-lavender/40 bg-linen/90 shadow-2xl shadow-twilight-indigo/40 backdrop-blur-xl"
+        className="relative flex h-[min(calc(var(--dvh)*82),46rem)] max-h-[calc(var(--dvh)*82)] w-[92vw] max-w-xl flex-col overflow-hidden rounded-[1.75rem] border border-bruised-lavender/40 bg-linen shadow-2xl shadow-twilight-indigo/40"
         initial={
           reduce
             ? { opacity: 0 }
@@ -459,7 +453,7 @@ function LetterModal({
           animate={{ opacity: 0 }}
           transition={{ duration: 0.9, delay: 0.15, ease: EASE_DUSK }}
         />
-        <div aria-hidden className="paper-grain pointer-events-none absolute inset-0 opacity-20 mix-blend-multiply" />
+        <div aria-hidden className="paper-grain pointer-events-none absolute inset-0 opacity-20" />
 
         {/* Header */}
         <div className="relative z-10 flex items-start justify-between gap-4 border-b border-bruised-lavender/25 px-6 pt-5 pb-3 sm:px-8 sm:pt-8 sm:pb-4">
@@ -535,7 +529,7 @@ function LetterModal({
    share the same `xMidYMax slice` framing so they stay registered at
    any viewport shape: far hills → midground beds → the sunlit bloom →
    the foreground floor. A single camera transform pushes in on the
-   sunlit bloom; depth of field is a filter on every layer but its own.
+   sunlit bloom; depth of field is a flat haze over every layer behind it.
    ═══════════════════════════════════════════════════════════════════ */
 
 const WORLD_W = 1600;
@@ -561,23 +555,18 @@ const CAMERA_IN: Transition = { duration: 1.7, ease: [0.65, 0, 0.2, 1] };
 const CAMERA_OUT: Transition = { duration: 1.5, ease: [0.45, 0, 0.15, 1] };
 
 /**
- * Depth of field. Same filter structure in every state so Framer can interpolate it.
- * `SHARP` is still a filter, though — left on, it re-filters three full-width layers on
- * every sway frame — so at rest each layer settles to `filter: none` (`dof()` below).
+ * Depth of field without filters: while the camera is in, a flat linen haze settles over
+ * the far and mid layers (an opacity fade on one plain div) and the foreground dims a
+ * touch, so the sunlit bloom reads as the only thing in focus. Nothing is blurred, so the
+ * garden is never re-filtered as the camera moves.
  */
-const SHARP = "blur(0px) brightness(1) saturate(1)";
-
-/** A layer's depth-of-field target: blurred while zoomed, filter-free once sharp again. */
-const dof = (zoomed: boolean, blur: string) =>
-  zoomed ? { filter: blur } : { filter: SHARP, transitionEnd: { filter: "none" } };
-const DOF_FAR = "blur(5px) brightness(0.88) saturate(0.8)";
-const DOF_MID = "blur(4px) brightness(0.9) saturate(0.85)";
-const DOF_NEAR = "blur(3px) brightness(0.88) saturate(0.9)";
+const HAZE_ZOOMED = 1;
+const NEAR_ZOOMED = 0.82;
 
 /**
  * Where the camera must sit to frame the sunlit bloom in macro: its 23 petals fill the
  * frame (clear of the orchid rails on either edge), head just above centre, so the stem
- * still runs down into the blurred foreground leaves.
+ * still runs down into the hazed foreground leaves.
  *
  * The frame is whatever the garden viewport measures right now, so this adapts to any
  * aspect: a short, wide band on a phone is limited by its height (the head takes ~2/3 of
@@ -680,28 +669,6 @@ function BloomSymbol({ p }: Readonly<{ p: string }>) {
       <circle cx={-9} cy={-11} r={10} fill="var(--color-orchid-white)" opacity={0.16} />
     </g>
   );
-}
-
-/* ── Breeze ─────────────────────────────────────────────────────── */
-
-type BreezeClock = { clock: MotionValue<number>; amp: MotionValue<number> };
-
-/**
- * A sine sway driven by one shared clock. `amp` is a spring, so a sway can calm down or
- * liven up mid-swing without ever jumping.
- */
-function Sway({
-  clock,
-  amp,
-  deg,
-  period,
-  phase,
-  originX = 0.5,
-  originY = 1,
-  children,
-}: Readonly<BreezeClock & { deg: number; period: number; phase: number; originX?: number; originY?: number; children: ReactNode }>) {
-  const rotate = useTransform(() => deg * amp.get() * Math.sin((clock.get() / period) * TAU + phase));
-  return <motion.g style={{ rotate, originX, originY }}>{children}</motion.g>;
 }
 
 /* ── Garden geometry (seeded, so server and client agree) ────────── */
@@ -823,37 +790,34 @@ type BloomSpec = {
   s: number;
   lean: number;
   ground: number;
-  deg: number;
-  period: number;
-  phase: number;
   leaf: 1 | -1;
   opacity?: number;
 };
 
 /** Far row: small, hazy, half-lost in the back bed. */
 const FAR_BLOOMS: BloomSpec[] = [
-  { id: "f1", x: 170, y: 585, s: 0.3, lean: -10, ground: 730, deg: 1.6, period: 6.4, phase: 0.2, leaf: 1, opacity: 0.82 },
-  { id: "f2", x: 455, y: 560, s: 0.27, lean: 8, ground: 730, deg: 1.8, period: 7.1, phase: 2.1, leaf: -1, opacity: 0.8 },
-  { id: "f3", x: 905, y: 548, s: 0.25, lean: -6, ground: 730, deg: 1.5, period: 6.8, phase: 4.0, leaf: 1, opacity: 0.78 },
-  { id: "f4", x: 1045, y: 590, s: 0.3, lean: 10, ground: 730, deg: 1.7, period: 7.6, phase: 1.3, leaf: -1, opacity: 0.84 },
-  { id: "f5", x: 1255, y: 565, s: 0.28, lean: -8, ground: 730, deg: 1.6, period: 6.1, phase: 3.2, leaf: 1, opacity: 0.8 },
-  { id: "f6", x: 1470, y: 580, s: 0.31, lean: 6, ground: 730, deg: 1.8, period: 7.3, phase: 5.1, leaf: -1, opacity: 0.82 },
+  { id: "f1", x: 170, y: 585, s: 0.3, lean: -10, ground: 730, leaf: 1, opacity: 0.82 },
+  { id: "f2", x: 455, y: 560, s: 0.27, lean: 8, ground: 730, leaf: -1, opacity: 0.8 },
+  { id: "f3", x: 905, y: 548, s: 0.25, lean: -6, ground: 730, leaf: 1, opacity: 0.78 },
+  { id: "f4", x: 1045, y: 590, s: 0.3, lean: 10, ground: 730, leaf: -1, opacity: 0.84 },
+  { id: "f5", x: 1255, y: 565, s: 0.28, lean: -8, ground: 730, leaf: 1, opacity: 0.8 },
+  { id: "f6", x: 1470, y: 580, s: 0.31, lean: 6, ground: 730, leaf: -1, opacity: 0.82 },
 ];
 
 /** Mid row: rooted in the front bed. */
 const MID_BLOOMS: BloomSpec[] = [
-  { id: "m1", x: 330, y: 690, s: 0.44, lean: 14, ground: 870, deg: 1.5, period: 6.9, phase: 0.9, leaf: -1 },
-  { id: "m2", x: 545, y: 655, s: 0.4, lean: -12, ground: 870, deg: 1.7, period: 5.8, phase: 2.7, leaf: 1 },
-  { id: "m3", x: 950, y: 680, s: 0.46, lean: 16, ground: 870, deg: 1.4, period: 7.4, phase: 4.6, leaf: -1 },
-  { id: "m4", x: 1150, y: 650, s: 0.4, lean: -10, ground: 870, deg: 1.6, period: 6.3, phase: 1.8, leaf: 1 },
-  { id: "m5", x: 1370, y: 700, s: 0.47, lean: 12, ground: 870, deg: 1.5, period: 8.1, phase: 3.9, leaf: -1 },
+  { id: "m1", x: 330, y: 690, s: 0.44, lean: 14, ground: 870, leaf: -1 },
+  { id: "m2", x: 545, y: 655, s: 0.4, lean: -12, ground: 870, leaf: 1 },
+  { id: "m3", x: 950, y: 680, s: 0.46, lean: 16, ground: 870, leaf: -1 },
+  { id: "m4", x: 1150, y: 650, s: 0.4, lean: -10, ground: 870, leaf: 1 },
+  { id: "m5", x: 1370, y: 700, s: 0.47, lean: 12, ground: 870, leaf: -1 },
 ];
 
 /** Near row: big, close, framing the bed from the foreground grass. */
 const NEAR_BLOOMS: BloomSpec[] = [
-  { id: "n1", x: 150, y: 700, s: 0.78, lean: 26, ground: 1030, deg: 1.2, period: 7.8, phase: 0.4, leaf: 1 },
-  { id: "n2", x: 1465, y: 655, s: 0.72, lean: -24, ground: 1030, deg: 1.3, period: 8.4, phase: 2.4, leaf: -1 },
-  { id: "n3", x: 1100, y: 790, s: 0.5, lean: -14, ground: 1030, deg: 1.4, period: 6.6, phase: 5.4, leaf: 1 },
+  { id: "n1", x: 150, y: 700, s: 0.78, lean: 26, ground: 1030, leaf: 1 },
+  { id: "n2", x: 1465, y: 655, s: 0.72, lean: -24, ground: 1030, leaf: -1 },
+  { id: "n3", x: 1100, y: 790, s: 0.5, lean: -14, ground: 1030, leaf: 1 },
 ];
 
 /** Gold motes drifting up round the sunlit head, flower-local units. */
@@ -868,21 +832,23 @@ const SPARKLES = (() => {
       y: r1(CY + Math.sin(a) * r * 0.8),
       size: r1(0.9 + rand() * 1.1),
       star: i % 3 === 0,
-      dur: r1(3.2 + rand() * 2.2),
-      delay: r1(rand() * 3),
-      rest: r1(0.4 + rand() * 1.4),
+      // Frozen somewhere along the drift they used to make, at varied brightness.
+      glow: r1(0.45 + rand() * 0.5),
+      lift: r1(rand()),
       drift: Math.round(30 + rand() * 40),
     };
   });
 })();
 
 /** The sunbeam, in a frame rotated so "up" points at the sun (upper left). */
+const BEAM_HAZE = "M-70 -1000L70 -1000L236 96L-236 96Z";
 const BEAM_WIDE = "M-44 -1000L44 -1000L178 80L-178 80Z";
+const BEAM_MID = "M-26 -1000L26 -1000L118 56L-118 56Z";
 const BEAM_CORE = "M-14 -1000L14 -1000L74 30L-74 30Z";
 
 /* ── One background chrysanthemum ───────────────────────────────── */
 
-function GardenBloom({ spec, p, clock, amp, onTap }: Readonly<BreezeClock & { spec: BloomSpec; p: string; onTap: () => void }>) {
+function GardenBloom({ spec, p, onTap }: Readonly<{ spec: BloomSpec; p: string; onTap: () => void }>) {
   const stem = useAnimationControls();
   const head = useAnimationControls();
   const { x, y, s, lean, ground } = spec;
@@ -911,8 +877,7 @@ function GardenBloom({ spec, p, clock, amp, onTap }: Readonly<BreezeClock & { sp
 
   return (
     <g opacity={spec.opacity}>
-      <Sway clock={clock} amp={amp} deg={spec.deg} period={spec.period} phase={spec.phase}>
-        <motion.g animate={stem} style={{ originX: 0.5, originY: 1 }} onClick={tap} className="pointer-events-auto">
+      <motion.g animate={stem} style={{ originX: 0.5, originY: 1 }} onClick={tap} className="pointer-events-auto">
           <path
             d={`M${x} ${y}Q${r1(cx)} ${r1(cy)} ${x + lean} ${ground}`}
             fill="none"
@@ -924,8 +889,7 @@ function GardenBloom({ spec, p, clock, amp, onTap }: Readonly<BreezeClock & { sp
           <motion.g animate={head} style={{ originX: 0.5, originY: 0.5 }}>
             <use href={`#${p}-bloom`} transform={`translate(${x} ${y}) scale(${s})`} />
           </motion.g>
-        </motion.g>
-      </Sway>
+      </motion.g>
     </g>
   );
 }
@@ -984,10 +948,10 @@ const FarLayer = memo(function FarLayer() {
   );
 });
 
-type LayerProps = BreezeClock & { onTap: () => void };
+type LayerProps = { onTap: () => void };
 
 /** Layer 2: the far and mid rows of chrysanthemums, tucked into two foliage beds. */
-const MidLayer = memo(function MidLayer({ clock, amp, onTap }: Readonly<LayerProps>) {
+const MidLayer = memo(function MidLayer({ onTap }: Readonly<LayerProps>) {
   const p = useSvgPrefix("mid");
   return (
     <svg aria-hidden focusable="false" viewBox={WORLD_BOX} preserveAspectRatio={SLICE} className="pointer-events-none absolute inset-0 size-full">
@@ -1010,7 +974,7 @@ const MidLayer = memo(function MidLayer({ clock, amp, onTap }: Readonly<LayerPro
       </defs>
 
       {FAR_BLOOMS.map((b) => (
-        <GardenBloom key={b.id} spec={b} p={p} clock={clock} amp={amp} onTap={onTap} />
+        <GardenBloom key={b.id} spec={b} p={p} onTap={onTap} />
       ))}
       {/* Atmospheric haze over the far row */}
       <rect x={-40} y={520} width={WORLD_W + 80} height={200} fill={`url(#${p}-mist)`} />
@@ -1019,7 +983,7 @@ const MidLayer = memo(function MidLayer({ clock, amp, onTap }: Readonly<LayerPro
       <path d={BED_BACK} fill={`url(#${p}-bed-back)`} />
 
       {MID_BLOOMS.map((b) => (
-        <GardenBloom key={b.id} spec={b} p={p} clock={clock} amp={amp} onTap={onTap} />
+        <GardenBloom key={b.id} spec={b} p={p} onTap={onTap} />
       ))}
 
       <path d={BED_FRONT} transform="translate(0 -5)" fill="var(--color-ember-gold)" fillOpacity={0.28} />
@@ -1031,24 +995,16 @@ const MidLayer = memo(function MidLayer({ clock, amp, onTap }: Readonly<LayerPro
       {/* Secondary accents, low and quiet in the foliage corners so the chrysanthemums lead */}
       <g opacity={0.55}>
         <g transform="translate(392 742) scale(0.85)">
-          <Sway clock={clock} amp={amp} deg={1.4} period={7.2} phase={1.1} originX={0.3}>
-            <LilyOfTheValleyArt />
-          </Sway>
+          <LilyOfTheValleyArt />
         </g>
         <g transform="translate(1168 790) scale(0.6)">
-          <Sway clock={clock} amp={amp} deg={1.6} period={6.4} phase={3.4}>
-            <AnemoneArt />
-          </Sway>
+          <AnemoneArt />
         </g>
         <g transform="translate(30 770) scale(0.72)">
-          <Sway clock={clock} amp={amp} deg={1.5} period={6.9} phase={0.3}>
-            <AnemoneArt />
-          </Sway>
+          <AnemoneArt />
         </g>
         <g transform="translate(1590 752) scale(-0.9 0.9)">
-          <Sway clock={clock} amp={amp} deg={1.4} period={7.7} phase={2.2} originX={0.3}>
-            <LilyOfTheValleyArt />
-          </Sway>
+          <LilyOfTheValleyArt />
         </g>
       </g>
     </svg>
@@ -1056,7 +1012,7 @@ const MidLayer = memo(function MidLayer({ clock, amp, onTap }: Readonly<LayerPro
 });
 
 /** Layer 4: the garden floor — near blooms, broad leaves round the hero's stem, ground and grass. */
-const NearLayer = memo(function NearLayer({ clock, amp, onTap }: Readonly<LayerProps>) {
+const NearLayer = memo(function NearLayer({ onTap }: Readonly<LayerProps>) {
   const p = useSvgPrefix("near");
   return (
     <svg aria-hidden focusable="false" viewBox={WORLD_BOX} preserveAspectRatio={SLICE} className="pointer-events-none absolute inset-0 size-full">
@@ -1088,7 +1044,7 @@ const NearLayer = memo(function NearLayer({ clock, amp, onTap }: Readonly<LayerP
       </defs>
 
       {NEAR_BLOOMS.map((b) => (
-        <GardenBloom key={b.id} spec={b} p={p} clock={clock} amp={amp} onTap={onTap} />
+        <GardenBloom key={b.id} spec={b} p={p} onTap={onTap} />
       ))}
       {GRASS_BACK.map((b) => (
         <path key={b.id} d={b.d} fill={`url(#${p}-g-shade)`} />
@@ -1116,9 +1072,6 @@ const noopSubscribe = () => () => {};
 /** Room the controls need under the garden when framing it on screen. */
 const PANEL_HEIGHT = 176;
 
-/** How strongly the sunlit bloom sways in each stage, in degrees. */
-const HERO_SWAY = { discover: 2.6, focus: 0.3, bloomed: 1.1 } as const;
-const AMP_SPRING = { stiffness: 28, damping: 14, mass: 1 } as const;
 
 function useElementSize(ref: RefObject<HTMLElement | null>) {
   const [size, setSize] = useState({ w: 0, h: 0 });
@@ -1181,43 +1134,6 @@ function Garden({ resetKey }: Readonly<{ resetKey: number }>) {
   const camera = zoomed ? cameraOnHero(size.w, size.h) : CAMERA_REST;
   // Tap-driven, so the push-in and pull-back glide for reduced motion too.
   const cameraT: Transition = zoomed ? CAMERA_IN : CAMERA_OUT;
-  const dofT: Transition = cameraT;
-
-  /* ── Breeze: one clock for the whole garden ─────────────────── */
-  const clock = useMotionValue(0);
-  const bgAmp = useSpring(1, AMP_SPRING);
-  const heroAmp = useSpring(HERO_SWAY.discover, AMP_SPRING);
-  const inView = useInView(viewportRef, { margin: "160px 0px" });
-  // While the page is mid-scroll the breeze holds its breath, so raster time goes to the
-  // scroll, not to re-painting fifteen swaying blooms; it resumes ~150ms after she stops.
-  // The clock accumulates rather than reading wall time, so the sway picks up where it was.
-  const scrolling = useRef(false);
-  useEffect(() => {
-    let settle: number | undefined;
-    const onScroll = () => {
-      scrolling.current = true;
-      window.clearTimeout(settle);
-      settle = window.setTimeout(() => {
-        scrolling.current = false;
-      }, 150);
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-      window.clearTimeout(settle);
-    };
-  }, []);
-  useAnimationFrame((_, delta) => {
-    if (inView && !scrolling.current) clock.set(clock.get() + Math.min(delta, 64) / 1000);
-  });
-
-  const heroSway = !chosen ? HERO_SWAY.discover : done ? HERO_SWAY.bloomed : HERO_SWAY.focus;
-  // A few degrees of sway: gentle enough to keep for reduced motion.
-  useEffect(() => {
-    // The background holds its breath under the blur; the chosen bloom steadies for plucking.
-    bgAmp.set(zoomed ? 0 : 1);
-    heroAmp.set(heroSway);
-  }, [zoomed, heroSway, bgAmp, heroAmp]);
 
   useEffect(
     () => () => {
@@ -1444,8 +1360,8 @@ function Garden({ resetKey }: Readonly<{ resetKey: number }>) {
     >
       {/* Backdrop: a lavender bloom of light on linen behind the heading */}
       <div aria-hidden className="pointer-events-none absolute inset-0">
-        <div className="absolute top-0 left-1/2 h-[34rem] w-[min(60rem,150vw)] -translate-x-1/2 -translate-y-1/4 rounded-full bg-[radial-gradient(closest-side,color-mix(in_oklab,var(--color-petal-lilac)_50%,transparent),transparent)] blur-2xl" />
-        <div className="paper-grain absolute inset-0 opacity-20 mix-blend-multiply" />
+        <div className="absolute top-0 left-1/2 h-[34rem] w-[min(60rem,150vw)] -translate-x-1/2 -translate-y-1/4 rounded-full bg-[radial-gradient(closest-side,color-mix(in_oklab,var(--color-petal-lilac)_50%,transparent),transparent)]" />
+        <div className="paper-grain absolute inset-0 opacity-20" />
       </div>
 
       <motion.header
@@ -1474,18 +1390,27 @@ function Garden({ resetKey }: Readonly<{ resetKey: number }>) {
       {/* ── The garden viewport: a camera over four depth layers ───── */}
       <div
         ref={viewportRef}
-        className="relative mt-4 h-[clamp(18rem,calc(100svh-16rem),30rem)] w-full touch-manipulation overflow-hidden will-change-transform [mask-image:linear-gradient(to_bottom,transparent,black_10%,black_88%,transparent)] sm:h-[clamp(28rem,min(52vw,74svh),52rem)] sm:portrait:h-[clamp(30rem,min(68vw,56svh),50rem)]"
+        className="relative mt-4 h-[clamp(18rem,calc(100svh-16rem),30rem)] w-full touch-manipulation overflow-hidden [mask-image:linear-gradient(to_bottom,transparent,black_10%,black_88%,transparent)] sm:h-[clamp(28rem,min(52vw,74svh),52rem)] sm:portrait:h-[clamp(30rem,min(68vw,56svh),50rem)]"
       >
         <motion.div className="absolute inset-0" initial={false} animate={camera} transition={cameraT}>
           {/* 1 · Far hills */}
-          <motion.div className="pointer-events-none absolute inset-0" initial={false} animate={dof(zoomed, DOF_FAR)} transition={dofT}>
+          <div className="pointer-events-none absolute inset-0">
             <FarLayer />
-          </motion.div>
+          </div>
 
           {/* 2 · Midground beds and the background blooms */}
-          <motion.div className="pointer-events-none absolute inset-0" initial={false} animate={dof(zoomed, DOF_MID)} transition={dofT}>
-            <MidLayer clock={clock} amp={bgAmp} onTap={onDecoy} />
-          </motion.div>
+          <div className="pointer-events-none absolute inset-0">
+            <MidLayer onTap={onDecoy} />
+          </div>
+
+          {/* Depth haze over everything behind the chosen bloom (opacity only, no blur) */}
+          <motion.div
+            aria-hidden
+            className="pointer-events-none absolute inset-0 bg-linen/45"
+            initial={false}
+            animate={{ opacity: zoomed ? HAZE_ZOOMED : 0 }}
+            transition={cameraT}
+          />
 
           {/* 3 · The sunlit bloom: always tack-sharp */}
           <svg ref={svgRef} viewBox={WORLD_BOX} preserveAspectRatio={SLICE} className="pointer-events-none absolute inset-0 size-full">
@@ -1513,32 +1438,23 @@ function Garden({ resetKey }: Readonly<{ resetKey: number }>) {
                 <Stop at="85%" c="ember-gold" o={0.58} />
                 <Stop at="100%" c="ember-gold" o={0} />
               </linearGradient>
-              <filter id={`${p}-blur`} x="-50%" y="-50%" width="200%" height="200%">
-                <feGaussianBlur stdDeviation="6" />
-              </filter>
-              <filter id={`${p}-soft`} x="-60%" y="-10%" width="220%" height="120%">
-                <feGaussianBlur stdDeviation="14" />
-              </filter>
             </defs>
 
             {/* Diagonal sunbeam falling on the chosen bloom */}
             <g aria-hidden transform={`translate(${HERO.x} ${HERO.y}) rotate(-24)`}>
               <motion.g initial={false} animate={{ opacity: beamOpacity }} transition={{ duration: 1.2, ease: EASE_DUSK }}>
-                {/* An explicit start (never `initial={false}`), or the loop never begins in production */}
-                <motion.g
-                  initial={{ opacity: 0.78 }}
-                  animate={inView ? { opacity: [0.78, 1, 0.78] } : { opacity: 0.78 }}
-                  transition={inView ? { duration: 6, repeat: Infinity, ease: "easeInOut" } : { duration: 0.3 }}
-                >
-                  <path d={BEAM_WIDE} fill={`url(#${p}-beam)`} filter={`url(#${p}-soft)`} />
-                  <path d={BEAM_CORE} fill={`url(#${p}-beam-core)`} filter={`url(#${p}-soft)`} />
-                </motion.g>
+                {/* Still light: nested translucent shafts stand in for a blurred edge */}
+                <g>
+                  <path d={BEAM_HAZE} fill={`url(#${p}-beam)`} opacity={0.4} />
+                  <path d={BEAM_WIDE} fill={`url(#${p}-beam)`} opacity={0.75} />
+                  <path d={BEAM_MID} fill={`url(#${p}-beam-core)`} opacity={0.45} />
+                  <path d={BEAM_CORE} fill={`url(#${p}-beam-core)`} opacity={0.7} />
+                </g>
                 {beckon > 0 && (
                   <motion.path
                     key={beckon}
                     d={BEAM_WIDE}
                     fill={`url(#${p}-beam-core)`}
-                    filter={`url(#${p}-soft)`}
                     initial={{ opacity: 0 }}
                     animate={{ opacity: [0, 1, 0] }}
                     transition={{ duration: 1.8, times: [0, 0.25, 1], ease: "easeInOut" }}
@@ -1549,16 +1465,7 @@ function Garden({ resetKey }: Readonly<{ resetKey: number }>) {
 
             {/* Warm halo behind the head */}
             <motion.g aria-hidden initial={false} animate={{ opacity: haloOpacity }} transition={{ duration: 1.2, ease: EASE_DUSK }}>
-              <motion.circle
-                cx={HERO.x}
-                cy={HERO.y}
-                r={230}
-                fill={`url(#${p}-halo)`}
-                initial={{ scale: 1 }}
-                animate={inView ? { scale: [1, 1.07, 1] } : { scale: 1 }}
-                transition={inView ? { duration: 5.5, repeat: Infinity, ease: "easeInOut" } : { duration: 0.3 }}
-                style={{ originX: 0.5, originY: 0.5 }}
-              />
+              <circle cx={HERO.x} cy={HERO.y} r={236} fill={`url(#${p}-halo)`} />
               {beckon > 0 && (
                 <motion.circle
                   key={beckon}
@@ -1574,9 +1481,8 @@ function Garden({ resetKey }: Readonly<{ resetKey: number }>) {
             </motion.g>
 
             <g transform={HERO_TRANSFORM}>
-              {/* A livelier breeze than its neighbours until chosen, then it steadies for plucking */}
-              <Sway clock={clock} amp={heroAmp} deg={1} period={4.6} phase={0}>
-                {/* Whole plant sways from the stem base on each pluck */}
+              <g>
+                {/* Whole plant sways from the stem base on each pluck (a finite spring, then still) */}
                 <motion.g style={{ rotate: sway, originX: 0.5, originY: 1 }}>
                   <g
                     role={chosen ? undefined : "button"}
@@ -1680,8 +1586,10 @@ function Garden({ resetKey }: Readonly<{ resetKey: number }>) {
                                   transform={`translate(${CX} ${CY}) rotate(${petal.angle})`}
                                   onClick={onPetalClick(petal)}
                                   className={chosen ? "cursor-pointer" : undefined}
-                                  style={petal.ring === "inner" ? { filter: "drop-shadow(0 2px 2px color-mix(in oklab, var(--color-velvet-plum) 25%, transparent))" } : undefined}
                                 >
+                                  {petal.ring === "inner" && (
+                                    <path d={petal.d} transform="translate(0 2.5)" fill="var(--color-velvet-plum)" fillOpacity={0.16} />
+                                  )}
                                   <motion.g
                                     whileHover={reduce ? undefined : { scale: chosen ? 1.06 : 1 }}
                                     whileTap={reduce ? undefined : { scale: chosen ? 0.96 : 1 }}
@@ -1699,9 +1607,8 @@ function Garden({ resetKey }: Readonly<{ resetKey: number }>) {
                           <motion.circle
                             cx={CX}
                             cy={CY}
-                            r={44}
-                            fill="var(--color-ember-gold)"
-                            filter={`url(#${p}-blur)`}
+                            r={64}
+                            fill={`url(#${p}-aura)`}
                             initial={false}
                             animate={{ opacity: 0.35 + progress * 0.6 }}
                             transition={SPRING_SOFT}
@@ -1716,30 +1623,28 @@ function Garden({ resetKey }: Readonly<{ resetKey: number }>) {
                     </motion.g>
                   </g>
                 </motion.g>
-              </Sway>
+              </g>
 
-              {/* Gold motes drifting up through the sunbeam */}
-              {/* Off screen the motes are unmounted, so their loops stop too */}
-              {inView && !done && (
-                <g aria-hidden pointerEvents="none">
-                  {SPARKLES.map((s) => (
-                    <motion.g
-                      key={s.id}
-                      initial={{ opacity: 0, y: 0, scale: 0.6 }}
-                      animate={{ opacity: [0, 1, 0], y: [0, -s.drift], scale: [0.6, 1, 0.6] }}
-                      transition={{ duration: s.dur, delay: s.delay, repeat: Infinity, repeatDelay: s.rest, ease: "easeInOut" }}
-                    >
-                      <g transform={`translate(${s.x} ${s.y})`}>
-                        {s.star ? (
-                          <path d={STAR} transform={`scale(${s.size})`} fill="var(--color-ember-gold)" />
-                        ) : (
-                          <circle r={r1(s.size * 2.2)} fill={s.id % 2 ? "var(--color-orchid-white)" : "var(--color-dusk-amber)"} />
-                        )}
-                      </g>
-                    </motion.g>
-                  ))}
-                </g>
-              )}
+              {/* Gold motes hanging in the sunbeam: painted once, never looped */}
+              <motion.g
+                aria-hidden
+                pointerEvents="none"
+                initial={false}
+                animate={{ opacity: done ? 0 : 1 }}
+                transition={{ duration: 1.2, ease: EASE_DUSK }}
+              >
+                {SPARKLES.map((s) => (
+                  <g key={s.id} opacity={s.glow}>
+                    <g transform={`translate(${s.x} ${s.y - s.drift * s.lift})`}>
+                      {s.star ? (
+                        <path d={STAR} transform={`scale(${s.size})`} fill="var(--color-ember-gold)" />
+                      ) : (
+                        <circle r={r1(s.size * 2.2)} fill={s.id % 2 ? "var(--color-orchid-white)" : "var(--color-dusk-amber)"} />
+                      )}
+                    </g>
+                  </g>
+                ))}
+              </motion.g>
 
               {/* Detached petals & sparkles ride above the plant, and drift down behind the grass */}
               <g aria-hidden>
@@ -1754,13 +1659,18 @@ function Garden({ resetKey }: Readonly<{ resetKey: number }>) {
           </svg>
 
           {/* 4 · Foreground garden floor */}
-          <motion.div className="pointer-events-none absolute inset-0" initial={false} animate={dof(zoomed, DOF_NEAR)} transition={dofT}>
-            <NearLayer clock={clock} amp={bgAmp} onTap={onDecoy} />
+          <motion.div
+            className="pointer-events-none absolute inset-0"
+            initial={false}
+            animate={{ opacity: zoomed ? NEAR_ZOOMED : 1 }}
+            transition={cameraT}
+          >
+            <NearLayer onTap={onDecoy} />
           </motion.div>
         </motion.div>
 
         {/* Linen tooth over the whole frame; it stays put while the camera moves */}
-        <div aria-hidden className="paper-grain pointer-events-none absolute inset-0 opacity-15 mix-blend-multiply" />
+        <div aria-hidden className="paper-grain pointer-events-none absolute inset-0 opacity-15" />
       </div>
 
       {/* ── Controls: the hint pill crossfades into the plucking game ─ */}
@@ -1769,9 +1679,9 @@ function Garden({ resetKey }: Readonly<{ resetKey: number }>) {
           {chosen ? (
             <motion.div
               key="game"
-              initial={{ opacity: 0, y: 10, filter: "blur(6px)" }}
-              animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-              exit={{ opacity: 0, y: -6, filter: "blur(6px)" }}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
               transition={{ duration: 0.6, ease: EASE_DUSK }}
               className="flex flex-col items-center gap-4"
             >
@@ -1792,7 +1702,7 @@ function Garden({ resetKey }: Readonly<{ resetKey: number }>) {
                     whileHover={reduce ? undefined : { y: -2 }}
                     whileTap={reduce ? undefined : { scale: 0.96 }}
                     transition={SPRING_TACTILE}
-                    className="flex min-h-11 touch-manipulation items-center gap-2 rounded-full border border-bruised-lavender/40 bg-linen/85 px-5 py-2.5 text-sm text-velvet-plum shadow-md shadow-velvet-plum/15 backdrop-blur-lg transition-colors hover:bg-petal-lilac/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dusk-amber"
+                    className="flex min-h-11 touch-manipulation items-center gap-2 rounded-full border border-bruised-lavender/40 bg-linen/95 px-5 py-2.5 text-sm text-velvet-plum shadow-md shadow-velvet-plum/15 transition-colors hover:bg-petal-lilac/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dusk-amber"
                   >
                     <MailOpen className="size-4" aria-hidden />
                     Read Letter Again
@@ -1805,7 +1715,7 @@ function Garden({ resetKey }: Readonly<{ resetKey: number }>) {
                     whileHover={reduce ? undefined : { y: -2 }}
                     whileTap={reduce ? undefined : { scale: 0.96 }}
                     transition={{ ...SPRING_TACTILE, delay: 0.06 }}
-                    className="flex min-h-11 touch-manipulation items-center gap-2 rounded-full border border-bruised-lavender/40 bg-linen/85 px-5 py-2.5 text-sm text-velvet-plum shadow-md shadow-velvet-plum/15 backdrop-blur-lg transition-[background-color,box-shadow] hover:bg-petal-lilac/30 hover:shadow-lg hover:shadow-dusk-amber/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dusk-amber"
+                    className="flex min-h-11 touch-manipulation items-center gap-2 rounded-full border border-bruised-lavender/40 bg-linen/95 px-5 py-2.5 text-sm text-velvet-plum shadow-md shadow-velvet-plum/15 transition-[background-color,box-shadow] hover:bg-petal-lilac/30 hover:shadow-lg hover:shadow-dusk-amber/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dusk-amber"
                   >
                     <RotateCcw className="size-4" aria-hidden />
                     Rewind Petals
@@ -1853,13 +1763,13 @@ function Garden({ resetKey }: Readonly<{ resetKey: number }>) {
           ) : (
             <motion.div
               key="prompt"
-              initial={{ opacity: 0, y: 10, filter: "blur(6px)" }}
-              animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-              exit={{ opacity: 0, y: -6, filter: "blur(6px)" }}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
               transition={{ duration: 0.45, ease: EASE_DUSK }}
               className="pt-3"
             >
-              <div className="flex items-center gap-2.5 rounded-full border border-bruised-lavender/35 bg-linen/65 py-2 pr-5 pl-2.5 shadow-lg shadow-velvet-plum/10 backdrop-blur-xl">
+              <div className="flex items-center gap-2.5 rounded-full border border-bruised-lavender/35 bg-linen/92 py-2 pr-5 pl-2.5 shadow-lg shadow-velvet-plum/10">
                 <motion.span
                   key={beckon}
                   aria-hidden

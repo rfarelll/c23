@@ -248,9 +248,9 @@ const FIREBOX_BRICKS =
   "M352 304H648M352 326H648M352 348H648M352 370H648M420 286V304M520 286V304M610 286V304M380 304V326M470 304V326M570 304V326M420 326V348M520 326V348M610 326V348M380 348V370M470 348V370M570 348V370";
 
 const FLAMES = [
-  { cx: 450, w: 66, h: 112, lean: -10, delay: 0.35, dur: 1.9 },
-  { cx: 552, w: 60, h: 104, lean: 9, delay: 0.9, dur: 1.6 },
-  { cx: 500, w: 86, h: 152, lean: 3, delay: 0, dur: 2.1 },
+  { cx: 450, w: 66, h: 112, lean: -10 },
+  { cx: 552, w: 60, h: 104, lean: 9 },
+  { cx: 500, w: 86, h: 152, lean: 3 },
 ].map((f) => ({
   ...f,
   outer: flamePath(f.cx, 372, f.w, f.h, f.lean),
@@ -650,10 +650,7 @@ const MOTES = (() => {
     left: r1(8 + rand() * 84),
     top: r1(12 + rand() * 70),
     size: rand() > 0.7 ? 4 : 2.5,
-    mx: `${r1((rand() - 0.5) * 60)}px`,
-    my: `${r1(-20 - rand() * 50)}px`,
-    duration: r1(13 + rand() * 9),
-    delay: r1(rand() * 12),
+    glow: r1(0.35 + rand() * 0.55),
   }));
 })();
 
@@ -1030,7 +1027,7 @@ function SideWindow({ x }: Readonly<{ x: number }>) {
 function FloorLamp({ x }: Readonly<{ x: number }>) {
   return (
     <g>
-      <circle cx={x} cy={290} r={250} fill="url(#lr-halo)" className="animate-ember" />
+      <circle cx={x} cy={290} r={250} fill="url(#lr-halo)" />
       <path d={`M${x - 56} 330L${x - 170} 712H${x + 170}L${x + 56} 330Z`} fill="var(--color-ember-gold)" fillOpacity={0.07} />
       <ellipse cx={x} cy={712} rx={40} ry={9} fill="var(--color-chalet-cedar)" />
       <rect x={x - 4} y={320} width={8} height={390} rx={4} fill="var(--color-dusk-amber)" />
@@ -1043,7 +1040,7 @@ function FloorLamp({ x }: Readonly<{ x: number }>) {
 function TableLamp({ x }: Readonly<{ x: number }>) {
   return (
     <g>
-      <circle cx={x} cy={64} r={135} fill="url(#lr-halo)" className="animate-ember" style={{ animationDelay: `-${(x % 7) / 2}s` }} />
+      <circle cx={x} cy={64} r={135} fill="url(#lr-halo)" />
       <path d={`M${x - 15} 148C${x - 22} 132 ${x - 18} 112 ${x - 8} 106H${x + 8}C${x + 18} 112 ${x + 22} 132 ${x + 15} 148Z`} fill="var(--color-velvet-plum)" />
       <path d={`M${x - 9} 114C${x - 13} 124 ${x - 12} 136 ${x - 8} 144`} stroke="var(--color-petal-lilac)" strokeOpacity={0.4} strokeWidth={2.5} fill="none" strokeLinecap="round" />
       <rect x={x - 3} y={88} width={6} height={20} fill="var(--color-dusk-amber)" />
@@ -1090,11 +1087,11 @@ function Candles() {
         { x: 495, top: 122 },
       ].map(({ x, top }, i) => (
         <g key={x}>
-          <circle cx={x} cy={top - 12} r={26} fill="url(#lr-halo)" className="animate-flicker" style={{ animationDelay: `-${i * 1.7}s` }} />
+          <circle cx={x} cy={top - 12} r={26} fill="url(#lr-halo)" />
           <rect x={x - 8} y={top} width={16} height={148 - top} rx={3} fill="var(--color-linen-deep)" />
           <path d={`M${x - 4} ${top + 4}V${top + 22}`} stroke="var(--color-orchid-white)" strokeOpacity={0.7} strokeWidth={2} strokeLinecap="round" />
           <path d={`M${x} ${top}V${top - 5}`} stroke="var(--color-ink)" strokeWidth={1.5} />
-          <g className="animate-flame origin-bottom transform-fill" style={{ animationDelay: `-${i * 0.6}s` }}>
+          <g>
             <path d={flamePath(x, top - 4, 9, 18, i ? -1.5 : 1.5)} fill="var(--color-ember-gold)" />
             <path d={flamePath(x, top - 4, 4, 9, 0)} fill="var(--color-orchid-white)" fillOpacity={0.8} />
           </g>
@@ -1183,7 +1180,7 @@ function Hearth() {
       <path d="M318 -860V180M682 -860V180M232 176V392M768 176V392" stroke="var(--color-ink)" strokeOpacity={0.35} strokeWidth={4} />
 
       {/* Living firelight across the stones */}
-      <g className="animate-flicker">
+      <g>
         <rect x={60} y={-140} width={880} height={720} fill="url(#lr-hearth-glow)" />
       </g>
 
@@ -1224,18 +1221,12 @@ function Hearth() {
           cy={378 - (i % 2) * 3}
           r={4 + (i % 3)}
           fill={i % 2 ? "var(--color-dusk-amber)" : "var(--color-ember-gold)"}
-          className="animate-ember"
-          style={{ animationDelay: `-${i * 1.3}s` }}
         />
       ))}
 
       {/* Flames */}
       {FLAMES.map((f) => (
-        <g
-          key={f.cx}
-          className="animate-flame origin-bottom transform-fill"
-          style={{ animationDelay: `-${f.delay}s`, animationDuration: `${f.dur}s` }}
-        >
+        <g key={f.cx}>
           <path d={f.outer} fill="var(--color-hearth-terracotta)" fillOpacity={0.92} />
           <path d={f.mid} fill="var(--color-dusk-amber)" />
           <path d={f.inner} fill="var(--color-ember-gold)" />
@@ -1247,7 +1238,7 @@ function Hearth() {
       <rect x={136} y={380} width={728} height={24} rx={8} fill="var(--color-bruised-lavender)" />
       <path d="M144 381.5H856" stroke="var(--color-petal-lilac)" strokeOpacity={0.8} strokeWidth={2.5} strokeLinecap="round" />
       <rect x={136} y={398} width={728} height={6} rx={3} fill="var(--color-ink)" fillOpacity={0.3} />
-      <ellipse cx={500} cy={386} rx={190} ry={22} fill="url(#lr-pool)" className="animate-flicker" />
+      <ellipse cx={500} cy={386} rx={190} ry={22} fill="url(#lr-pool)" />
 
       {/* Log niches either side of the plinth */}
       {[172, 724].map((x) => (
@@ -1431,13 +1422,10 @@ function TailPart({
   );
 }
 
-/** Whiskers on one side, rooted at the muzzle, with an occasional twitch. */
-function Whiskers({ d, side, delay }: Readonly<{ d: string; side: "left" | "right"; delay: string }>) {
+/** Whiskers on one side, rooted at the muzzle. */
+function Whiskers({ d }: Readonly<{ d: string }>) {
   return (
-    <g
-      className={`animate-whisker transform-fill ${side === "left" ? "origin-right" : "origin-left"}`}
-      style={{ "--twitch": side === "left" ? "-4deg" : "4deg", animationDelay: delay } as CSSProperties}
-    >
+    <g>
       <path d={d} stroke="var(--color-orchid-white)" strokeOpacity={0.65} strokeWidth={0.8} fill="none" strokeLinecap="round" />
     </g>
   );
@@ -1453,7 +1441,7 @@ function CreamCat() {
     <g transform="translate(404 470)">
       {/* Plume tail draped round the cabinet's top-left corner; only the tip sways */}
       <TailPart d={CREAM_TAIL_BASE} clip="lr-clip-cream-tail-base" fill="url(#lr-cream-fur)" tufts={CREAM_TAIL_BASE_TUFTS} rim />
-      <g className="animate-tail origin-center transform-fill" style={{ "--sway": "4deg", animationDuration: "7.4s", animationDelay: "-1.2s" } as CSSProperties}>
+      <g>
         <Pivot at={CREAM_TAIL[TAIL_JOINT]} />
         <TailPart d={CREAM_TAIL_TIP} clip="lr-clip-cream-tail-tip" fill="url(#lr-cream-body)" tufts={CREAM_TAIL_TIP_TUFTS} />
       </g>
@@ -1469,7 +1457,7 @@ function CreamCat() {
         <ellipse cx={2} cy={27} rx={1.6} ry={3.2} fill="var(--color-dusk-amber)" fillOpacity={0.45} />
       </g>
 
-      <g className="animate-breathe origin-bottom transform-fill" style={{ animationDuration: "4.6s" }}>
+      <g>
         {/* Body: long locks feathering a rim-lit, velvety loaf */}
         <path d={CREAM_BACK_TUFTS} transform="translate(0 -1)" fill="var(--color-orchid-white)" fillOpacity={0.3} />
         <path d={CREAM_BACK_TUFTS} fill="url(#lr-cream-body)" />
@@ -1489,12 +1477,12 @@ function CreamCat() {
         <path d={CREAM_RUFF_BACK} fill="url(#lr-cream-ruff)" />
 
         {/* Ears, set low in the fluff, long furnishings catching the fire */}
-        <g className="animate-ear origin-bottom-right transform-fill" style={{ animationDelay: "-3s" }}>
+        <g>
           <path d={CREAM_EAR_L} fill="url(#lr-cream-ear)" />
           <path d={CREAM_EAR_L_IN} fill="var(--color-hearth-terracotta)" fillOpacity={0.32} />
           <path d={CREAM_EAR_L_TUFTS} fill="var(--color-linen-deep)" fillOpacity={0.85} />
         </g>
-        <g className="animate-ear origin-bottom-left transform-fill" style={{ animationDelay: "-7.4s", animationDuration: "11s" }}>
+        <g>
           <path d={CREAM_EAR_R} fill="url(#lr-cream-ear)" />
           <path d={CREAM_EAR_R_IN} fill="var(--color-hearth-terracotta)" fillOpacity={0.32} />
           <path d={CREAM_EAR_R_TUFTS} fill="var(--color-linen-deep)" fillOpacity={0.85} />
@@ -1537,8 +1525,8 @@ function CreamCat() {
         <path d={CREAM_NOSE} fill="var(--color-hearth-terracotta)" />
         <ellipse cx={-39.5} cy={-50.6} rx={1.6} ry={0.9} fill="var(--color-orchid-white)" fillOpacity={0.45} />
         <path d={CREAM_MOUTH} stroke="var(--color-chalet-cedar)" strokeOpacity={0.5} strokeWidth={1.1} fill="none" strokeLinecap="round" />
-        <Whiskers d={CREAM_WHISKERS_L} side="left" delay="-2.2s" />
-        <Whiskers d={CREAM_WHISKERS_R} side="right" delay="-5.6s" />
+        <Whiskers d={CREAM_WHISKERS_L} />
+        <Whiskers d={CREAM_WHISKERS_R} />
       </g>
 
     </g>
@@ -1553,7 +1541,7 @@ function CreamCat() {
 function TabbyCat() {
   return (
     <g transform="translate(598 470)">
-      <g className="animate-breathe origin-bottom transform-fill" style={{ animationDelay: "-1.9s", animationDuration: "5.1s" }}>
+      <g>
         {/* Body: dense white fur, short dark locks along the saddle line */}
         <path d={TABBY_BACK_TUFTS} transform="translate(0 -1)" fill="var(--color-ember-gold)" fillOpacity={0.4} />
         <path d={TABBY_BACK_TUFTS} fill="url(#lr-tabby-patch)" />
@@ -1588,7 +1576,7 @@ function TabbyCat() {
         <path d={TABBY_EAR_L_IN} fill="var(--color-petal-lilac)" fillOpacity={0.4} />
         <path d={TABBY_EAR_L_IN} fill="var(--color-hearth-terracotta)" fillOpacity={0.2} />
         <path d={TABBY_EAR_L_TUFTS} fill="var(--color-orchid-white)" fillOpacity={0.75} />
-        <g className="animate-ear origin-bottom-left transform-fill" style={{ animationDelay: "-6.2s", animationDuration: "10s" }}>
+        <g>
           <path d={TABBY_EAR_R} fill="url(#lr-tabby-ear)" />
           <path d={TABBY_EAR_R_IN} fill="var(--color-petal-lilac)" fillOpacity={0.4} />
           <path d={TABBY_EAR_R_IN} fill="var(--color-hearth-terracotta)" fillOpacity={0.2} />
@@ -1644,8 +1632,8 @@ function TabbyCat() {
         <path d={TABBY_NOSE} fill="var(--color-hearth-terracotta)" />
         <ellipse cx={-31.5} cy={-53.4} rx={1.6} ry={0.9} fill="var(--color-orchid-white)" fillOpacity={0.45} />
         <path d={TABBY_MOUTH} stroke="var(--color-chalet-cedar)" strokeOpacity={0.55} strokeWidth={1.1} fill="none" strokeLinecap="round" />
-        <Whiskers d={TABBY_WHISKERS_L} side="left" delay="-4.1s" />
-        <Whiskers d={TABBY_WHISKERS_R} side="right" delay="-0.8s" />
+        <Whiskers d={TABBY_WHISKERS_L} />
+        <Whiskers d={TABBY_WHISKERS_R} />
       </g>
 
       {/* Big tucked front paws */}
@@ -1662,7 +1650,7 @@ function TabbyCat() {
         <path d={TABBY_RINGS_BASE_SOFT} fill="var(--color-twilight-indigo)" fillOpacity={0.35} />
         <path d={TABBY_RINGS_BASE_D} fill="var(--color-twilight-indigo)" fillOpacity={0.85} />
       </TailPart>
-      <g className="animate-tail origin-center transform-fill" style={{ "--sway": "-3.5deg", animationDuration: "6.1s" } as CSSProperties}>
+      <g>
         <Pivot at={TABBY_TAIL[TAIL_JOINT]} />
         <TailPart d={TABBY_TAIL_TIP} clip="lr-clip-tabby-tail-tip" fill="url(#lr-tabby-patch)">
           <path d={TABBY_RINGS_TIP_SOFT} fill="var(--color-twilight-indigo)" fillOpacity={0.35} />
@@ -1719,7 +1707,7 @@ function RoomArt() {
       <rect x={-1400} y={560} width={3800} height={1100} fill="url(#lr-floor)" />
       <path d={FLOOR_PLANKS} stroke="var(--color-ink)" strokeOpacity={0.3} strokeWidth={2} fill="none" />
       <rect x={-1400} y={560} width={3800} height={70} fill="url(#lr-floor-seam)" />
-      <g className="animate-flicker">
+      <g>
         <ellipse cx={500} cy={610} rx={580} ry={130} fill="url(#lr-pool)" />
       </g>
       <rect x={-1400} y={544} width={3800} height={16} fill="var(--color-chalet-cedar)" />
@@ -1733,7 +1721,7 @@ function RoomArt() {
       <Rug />
       <TvCabinet />
       {/* Hearth glow haloing the sleepers from behind */}
-      <ellipse cx={500} cy={420} rx={270} ry={92} fill="url(#lr-pool)" className="animate-flicker" />
+      <ellipse cx={500} cy={420} rx={270} ry={92} fill="url(#lr-pool)" />
       <TabbyCat />
       <CreamCat />
     </svg>
@@ -1746,17 +1734,27 @@ function RoomArt() {
 
 /** Walking up to the chalet: the garden's linen dims to dusk under the roofline. */
 function ChaletEave() {
+  const ref = useRef<HTMLDivElement>(null);
+  // The handful of twinkling stars only run while the eave is near the screen.
+  const live = useInView(ref, { margin: "120px 0px" });
   return (
-    <div aria-hidden className="pointer-events-none relative h-[40svh] overflow-hidden">
+    <div ref={ref} aria-hidden className="pointer-events-none relative h-[40svh] overflow-hidden">
       <div className="absolute inset-0 bg-linear-to-b from-linen via-petal-lilac/80 via-35% to-twilight-indigo" />
       {/* Picks up the garden's low honey glow and linen tooth, so the seam disappears */}
-      <div className="absolute -top-48 left-1/2 h-72 w-[min(48rem,120vw)] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,color-mix(in_oklab,var(--color-ember-gold)_30%,transparent),transparent)] blur-2xl" />
-      <div className="paper-grain absolute inset-0 opacity-20 mix-blend-multiply" />
+      <div className="absolute -top-48 left-1/2 h-72 w-[min(48rem,120vw)] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,color-mix(in_oklab,var(--color-ember-gold)_30%,transparent),transparent)]" />
+      <div className="paper-grain absolute inset-0 opacity-20" />
       {EAVE_STARS.map((s) => (
         <span
           key={s.id}
-          className="absolute animate-twinkle rounded-full bg-orchid-white"
-          style={{ left: `${s.left}%`, top: `${s.top}%`, width: s.size, height: s.size, animationDelay: `-${s.delay}s` }}
+          className="accent-contained absolute animate-twinkle rounded-full bg-orchid-white"
+          style={{
+            left: `${s.left}%`,
+            top: `${s.top}%`,
+            width: s.size,
+            height: s.size,
+            animationDelay: `-${s.delay}s`,
+            animationPlayState: live ? "running" : "paused",
+          }}
         />
       ))}
       <svg
@@ -2078,6 +2076,8 @@ function CrtTv({ armed, visible, keysLive, reduce, onVideoPlay, onVideoPause, on
   const videoRef = useRef<HTMLVideoElement>(null);
   /** She wants the set on: survives channel flips, so the next tape rolls by itself. */
   const wantsPlay = useRef(false);
+  /** The channel whose tape is in the deck right now (`null`: deck empty, no `src`). */
+  const deck = useRef<number | null>(null);
 
   const [channel, setChannel] = useState(0);
   const [missing, setMissing] = useState<ReadonlySet<number>>(() => new Set());
@@ -2106,13 +2106,22 @@ function CrtTv({ armed, visible, keysLive, reduce, onVideoPlay, onVideoPause, on
   const isMissing = missing.has(channel);
   const hasFrame = loaded === channel;
 
-  const flip = (dir: 1 | -1) => {
-    soundOn();
-    setChannel((c) => (c + dir + CHANNEL_COUNT) % CHANNEL_COUNT);
-    setFlips((n) => n + 1);
-    setLoaded(null);
-    setPlaying(false);
-    setProgress(0);
+  /**
+   * The only place `src` is ever touched. One <video> element serves every channel (a
+   * fresh element would lose the tap's audio unlock on iOS), and only the active channel's
+   * tape is ever in it: swapping `src` aborts the old download and its sound at once, and
+   * an empty deck holds nothing in memory while she isn't watching.
+   */
+  const loadTape = (next: number | null) => {
+    const video = videoRef.current;
+    if (!video || deck.current === next) return;
+    deck.current = next;
+    if (next === null) {
+      video.removeAttribute("src");
+      video.load();
+    } else {
+      video.src = TV_CHANNELS[next].src;
+    }
   };
 
   const startPlayback = () => {
@@ -2126,11 +2135,31 @@ function CrtTv({ armed, visible, keysLive, reduce, onVideoPlay, onVideoPause, on
     });
   };
 
+  const flip = (dir: 1 | -1) => {
+    const next = (channel + dir + CHANNEL_COUNT) % CHANNEL_COUNT;
+    const resume = wantsPlay.current;
+    setChannel(next);
+    setFlips((n) => n + 1);
+    setLoaded(null);
+    setPlaying(false);
+    setProgress(0);
+    if (resume && !missing.has(next)) {
+      // Straight on to the next tape, still inside her tap, so sound stays allowed.
+      loadTape(next);
+      startPlayback();
+    } else {
+      loadTape(null);
+      // The set stays on for the next channel; meanwhile the record fills the silence.
+      if (resume) onVideoPause?.();
+    }
+  };
+
   const toggle = () => {
     const video = videoRef.current;
     if (!video) return;
     if (video.paused) {
       wantsPlay.current = true;
+      loadTape(channel);
       startPlayback();
     } else {
       video.pause();
@@ -2176,30 +2205,34 @@ function CrtTv({ armed, visible, keysLive, reduce, onVideoPlay, onVideoPause, on
   return (
     <>
       <div className="absolute isolate overflow-hidden bg-ink" style={GLASS_STYLE}>
-        {/* Snow while the set tunes in */}
+        {/* Snow until the active tape's first frame is up (never the last channel's frame) */}
         {!isMissing && !hasFrame && <div aria-hidden className="crt-snow absolute inset-0 opacity-35" />}
 
         {armed && (
           <video
             ref={videoRef}
-            src={show.src}
-            preload="metadata"
+            // No `src` prop: loadTape() sets it in the tap, for the active channel only.
+            preload="none"
             // Inline on iPhone and iPad: the tape plays inside the CRT glass, never in the native player.
             playsInline
             {...{ "webkit-playsinline": "true" }}
             aria-label={`Channel ${pad2(channel + 1)}: ${show.title}`}
-            className={`absolute inset-y-0 bg-twilight-indigo/95 object-cover transition-opacity duration-300 ${ratio >= 1 ? "h-full w-auto min-w-full max-w-none -translate-x-1/2 left-1/2 object-center" : "left-0 size-full object-[50%_20%]"} ${isMissing ? "opacity-0" : "opacity-100"}`}
+            className={`absolute inset-y-0 bg-twilight-indigo/95 object-cover transition-opacity ${ratio >= 1 ? "h-full w-auto min-w-full max-w-none -translate-x-1/2 left-1/2 object-center" : "left-0 size-full object-[50%_20%]"} ${hasFrame && !isMissing ? "opacity-100 duration-300" : "opacity-0 duration-0"}`}
             onLoadedMetadata={(e) => {
               const { videoWidth: w, videoHeight: h } = e.currentTarget;
               if (w > 0 && h > 0) setRatio(w / h);
             }}
             onLoadedData={() => {
-              setLoaded(channel);
-              if (wantsPlay.current) startPlayback();
+              // Read the deck, not this render's `channel`: a stale tape never counts.
+              const tape = deck.current;
+              if (tape !== null) setLoaded(tape);
             }}
             onError={() => {
-              setMissing((prev) => (prev.has(channel) ? prev : new Set(prev).add(channel)));
+              const tape = deck.current;
+              if (tape === null) return;
+              setMissing((prev) => (prev.has(tape) ? prev : new Set(prev).add(tape)));
               setPlaying(false);
+              loadTape(null);
               // The set stays on for the next channel; meanwhile the record fills the silence.
               if (wantsPlay.current) onVideoPause?.();
             }}
@@ -2232,7 +2265,7 @@ function CrtTv({ armed, visible, keysLive, reduce, onVideoPlay, onVideoPause, on
           <motion.div
             key={flips}
             aria-hidden
-            className={`crt-snow pointer-events-none absolute inset-0 ${reduce ? "" : "animate-snow"}`}
+            className={`crt-snow pointer-events-none absolute -inset-16 ${reduce ? "" : "animate-snow"}`}
             initial={{ opacity: reduce ? 0.45 : 0.95 }}
             animate={{ opacity: 0 }}
             transition={{ duration: 0.25, ease: "easeIn" }}
@@ -2454,19 +2487,8 @@ export default function LivingRoomScene({
             {MOTES.map((m) => (
               <span
                 key={m.id}
-                className="absolute animate-mote rounded-full bg-ember-gold shadow-[0_0_10px_2px] shadow-ember-gold/60"
-                style={
-                  {
-                    left: `${m.left}%`,
-                    top: `${m.top}%`,
-                    width: m.size,
-                    height: m.size,
-                    "--mx": m.mx,
-                    "--my": m.my,
-                    animationDuration: `${m.duration}s`,
-                    animationDelay: `-${m.delay}s`,
-                  } as CSSProperties
-                }
+                className="absolute rounded-full bg-ember-gold shadow-[0_0_10px_2px] shadow-ember-gold/60"
+                style={{ left: `${m.left}%`, top: `${m.top}%`, width: m.size, height: m.size, opacity: m.glow }}
               />
             ))}
           </motion.div>
@@ -2527,7 +2549,7 @@ export default function LivingRoomScene({
             Tap the screen to play. The channel up and down buttons, or the left and right arrow keys, change the tape.
           </p>
 
-          <div aria-hidden className="paper-grain pointer-events-none absolute inset-0 opacity-15 mix-blend-multiply" />
+          <div aria-hidden className="paper-grain pointer-events-none absolute inset-0 opacity-15" />
         </div>
       </div>
     </section>

@@ -78,7 +78,7 @@ export const SPRING_GENTLE: Transition = {
 };
 
 /** Spring config for cursor-reactive depth (useSpring). */
-export const SPRING_TILT = { stiffness: 150, damping: 18, mass: 0.6 } as const;
+export const SPRING_TILT = { stiffness: 150, damping: 18, mass: 0.6, restDelta: 0.01, restSpeed: 0.01 } as const;
 
 /** Instant transition used when the user prefers reduced motion. */
 export const NO_MOTION: Transition = { duration: 0 };
@@ -110,9 +110,14 @@ function subscribeReducedMotion(onChange: () => void) {
  *
  * Motion policy — reduced motion means *calmer*, never a frozen storybook:
  *   · always on: scroll-linked scenes (parallax, window, TV camera, vine growth),
- *     tap-driven zooms, flower sway, fireflies, falling petals, idle CSS loops;
+ *     tap-driven zooms, falling petals, and the tiny compositor-only CSS loops
+ *     (stars, fireflies, the record's spin);
  *   · honoured: confetti, slideshow autoplay & cursor tilt, long scroll glides,
  *     and the letter's petal-to-card morph.
+ *
+ * Performance policy — large illustrations are still at rest. Nothing loops in JS;
+ * scroll drives only `transform` and `opacity`; no blur, drop-shadow, backdrop-filter
+ * or blend modes, so every scroll frame composites in one cheap GPU pass.
  */
 export function usePrefersReducedMotion(): boolean {
   return useSyncExternalStore(
@@ -131,13 +136,12 @@ export const stagger = (
   shown: { transition: { staggerChildren, delayChildren } },
 });
 
-/** Child: fades up out of a soft blur. */
+/** Child: fades up into place. Transform and opacity only — no filter to re-rasterise. */
 export const rise: Variants = {
-  hidden: { opacity: 0, y: 26, filter: "blur(8px)" },
+  hidden: { opacity: 0, y: 26 },
   shown: {
     opacity: 1,
     y: 0,
-    filter: "blur(0px)",
     transition: { duration: 1.1, ease: EASE_DUSK },
   },
 };

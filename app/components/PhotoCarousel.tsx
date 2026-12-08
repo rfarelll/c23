@@ -4,7 +4,6 @@ import {
   AnimatePresence,
   motion,
   useInView,
-  useMotionTemplate,
   useMotionValue,
   useSpring,
   useTransform,
@@ -250,9 +249,11 @@ export default function PhotoCarousel({ revealed = true }: Readonly<PhotoCarouse
   // Gentler angles than a portrait frame: a wide pane swings its edges much further.
   const rotateY = useTransform(sx, [-0.5, 0.5], [-6, 6]);
   const rotateX = useTransform(sy, [-0.5, 0.5], [5, -5]);
-  const glareX = useTransform(sx, [-0.5, 0.5], [18, 82]);
-  const glareY = useTransform(sy, [-0.5, 0.5], [12, 70]);
-  const glare = useMotionTemplate`radial-gradient(90% 70% at ${glareX}% ${glareY}%, color-mix(in oklab, var(--color-orchid-white) 34%, transparent), transparent 60%)`;
+  // The sheen is one static gradient on a double-size layer that slides under the glass:
+  // the pointer moves a transform, never repaints a background. Offsets are in percent of
+  // the layer (twice the photo), so ±16% here is the old 18–82% sweep across the photo.
+  const glareX = useTransform(sx, [-0.5, 0.5], ["-16%", "16%"]);
+  const glareY = useTransform(sy, [-0.5, 0.5], ["-19%", "10%"]);
 
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
     if (reduce || e.pointerType !== "mouse") return;
@@ -359,7 +360,7 @@ export default function PhotoCarousel({ revealed = true }: Readonly<PhotoCarouse
               {/* Ember backlight against the dusk sky */}
               <div
                 aria-hidden
-                className="pointer-events-none absolute -inset-10 rounded-[40%] bg-[radial-gradient(closest-side,var(--color-ember-gold),transparent)] opacity-55 blur-2xl"
+                className="pointer-events-none absolute -inset-10 rounded-[40%] bg-[radial-gradient(closest-side,var(--color-ember-gold),transparent)] opacity-50"
               />
 
               <TimberFrame counter={`${pad(index + 1)} / ${PHOTO_COUNT}`}>
@@ -422,11 +423,11 @@ export default function PhotoCarousel({ revealed = true }: Readonly<PhotoCarouse
                     )}
 
                     {/* Glass: honey wash and a cursor-following sheen */}
-                    <div aria-hidden className="pointer-events-none absolute inset-0 bg-linear-to-t from-dusk-amber/15 via-transparent to-petal-lilac/10 mix-blend-soft-light" />
+                    <div aria-hidden className="pointer-events-none absolute inset-0 bg-linear-to-t from-dusk-amber/10 via-transparent to-petal-lilac/8" />
                     <motion.div
                       aria-hidden
-                      className="pointer-events-none absolute inset-0 mix-blend-soft-light"
-                      style={{ backgroundImage: glare }}
+                      className="pointer-events-none absolute -inset-1/2 bg-[radial-gradient(45%_35%_at_50%_50%,color-mix(in_oklab,var(--color-orchid-white)_18%,transparent),transparent_60%)]"
+                      style={{ x: glareX, y: glareY }}
                     />
                   </motion.div>
                 </div>
@@ -439,7 +440,7 @@ export default function PhotoCarousel({ revealed = true }: Readonly<PhotoCarouse
           </div>
 
           {/* ── Controls ────────────────────────────────────────── */}
-          <div className="mt-5 flex items-center gap-1 rounded-full border border-bruised-lavender/30 bg-linen/80 p-1 shadow-lg shadow-twilight-indigo/25 backdrop-blur-md">
+          <div className="mt-5 flex items-center gap-1 rounded-full border border-bruised-lavender/30 bg-linen/95 p-1 shadow-lg shadow-twilight-indigo/25">
             <motion.button
               type="button"
               onClick={() => go(-1)}
@@ -500,7 +501,7 @@ export default function PhotoCarousel({ revealed = true }: Readonly<PhotoCarouse
           <button
             type="button"
             onClick={() => setAutoChoice(!autoPlay)}
-            className="mt-3 flex min-h-11 touch-manipulation items-center gap-1.5 rounded-full border border-bruised-lavender/25 bg-linen/70 px-3.5 py-1.5 font-mono text-[0.62rem] tracking-[0.22em] text-ink/75 uppercase shadow-md shadow-twilight-indigo/20 backdrop-blur-md transition-colors hover:text-velvet-plum focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-dusk-amber sm:min-h-8"
+            className="mt-3 flex min-h-11 touch-manipulation items-center gap-1.5 rounded-full border border-bruised-lavender/25 bg-linen/92 px-3.5 py-1.5 font-mono text-[0.62rem] tracking-[0.22em] text-ink/75 uppercase shadow-md shadow-twilight-indigo/20 transition-colors hover:text-velvet-plum focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-dusk-amber sm:min-h-8"
           >
             {autoPlay ? (
               <Pause className="size-3 fill-current" aria-hidden />
@@ -515,7 +516,7 @@ export default function PhotoCarousel({ revealed = true }: Readonly<PhotoCarouse
       {/* ── Dedication ─────────────────────────────────────────── */}
       <motion.article
         variants={rise}
-        className="relative mx-auto mt-8 w-full max-w-[740px] rounded-[1.75rem] border border-orchid-white/50 bg-linen/80 px-6 py-7 text-center shadow-xl shadow-twilight-indigo/25 backdrop-blur-md sm:px-10 sm:py-8"
+        className="relative mx-auto mt-8 w-full max-w-[740px] rounded-[1.75rem] border border-orchid-white/50 bg-linen/94 px-6 py-7 text-center shadow-xl shadow-twilight-indigo/25 sm:px-10 sm:py-8"
       >
         <p className="font-mono text-[0.62rem] tracking-[0.3em] text-dusk-amber uppercase">
           For Marsha Syarina Putri

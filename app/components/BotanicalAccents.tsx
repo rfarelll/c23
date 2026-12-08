@@ -6,13 +6,15 @@
 
    Each flower comes in two forms:
    • `<CallaLily />` etc. — a decorative, absolutely-positionable <svg>
-     (pass `className` for placement and width), swaying in a breeze.
+     (pass `className` for placement and width).
    • `<CallaLilyArt />` etc. — the raw <g> artwork, for composing inside
-     another SVG (the living-room vase). Wrap it in `<Breeze>` to sway.
+     another SVG (the living-room vase), optionally wrapped in `<Breeze>`.
+
+   They are still life: no idle loop ever repaints them (see the
+   performance policy in app/lib/motion.ts).
    ═══════════════════════════════════════════════════════════════════ */
 
-import { motion, useInView } from "framer-motion";
-import { useId, useRef, type CSSProperties, type ReactNode } from "react";
+import { useId, type CSSProperties, type ReactNode } from "react";
 
 /* ── Shared plumbing ───────────────────────────────────────────── */
 
@@ -27,8 +29,6 @@ function usePrefix(name: string) {
   return `ba-${name}-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
 }
 
-const BREEZE = { rotate: [-1.5, 1.5, -1.5] };
-
 type BreezeProps = {
   children: ReactNode;
   /** Seconds before this sprig joins the breeze, so neighbours never sway in unison. */
@@ -42,28 +42,12 @@ type BreezeProps = {
 };
 
 /**
- * Gentle ambient sway for any SVG group: ±1.5°, so it stays on for reduced motion too.
- * Only pressed (`still`) flowers hold still. Off screen the sprig rests on its first
- * keyframe, so the loop resumes seamlessly when it scrolls back into view.
+ * The grouping a sprig is composed in. It used to sway on an infinite loop; it is now a
+ * still life, so a page full of flowers costs nothing at rest. The timing props are kept
+ * (and ignored) so every call site stays valid.
  */
-export function Breeze({ children, delay = 0, duration = 7.5, originX = 0.5, originY = 1, still = false }: Readonly<BreezeProps>) {
-  const ref = useRef<SVGGElement>(null);
-  const near = useInView(ref, { margin: "120px 0px" });
-  const swaying = near && !still;
-  const rest = still ? 0 : BREEZE.rotate[0];
-  return (
-    <motion.g
-      ref={ref}
-      style={{ originX, originY }}
-      // Start on the first keyframe. `initial={false}` would skip the mount animation, and an
-      // infinite loop that never mounts never starts in a production build.
-      initial={{ rotate: rest }}
-      animate={swaying ? BREEZE : { rotate: rest }}
-      transition={swaying ? { duration, delay, repeat: Infinity, ease: "easeInOut" } : { duration: 0.4 }}
-    >
-      {children}
-    </motion.g>
-  );
+export function Breeze({ children }: Readonly<BreezeProps>) {
+  return <g>{children}</g>;
 }
 
 export type AccentProps = {

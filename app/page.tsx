@@ -16,9 +16,8 @@ import { SPRING_TACTILE, rise, smoothScrollTo, stagger, usePrefersReducedMotion 
 /** How long the glide back to the porch takes, in seconds. */
 const REWIND_GLIDE = 1.4;
 
-/** Pressed between pages: laid flat, a little faded, a soft shadow on the card. */
-const PRESSED =
-  "absolute opacity-85 drop-shadow-[0_2px_3px_color-mix(in_oklab,var(--color-chalet-cedar)_22%,transparent)]";
+/** Pressed between pages: laid flat and a little faded. */
+const PRESSED = "absolute opacity-85";
 
 function ClosingNote({ onRewind }: Readonly<{ onRewind: () => void }>) {
   const reduce = usePrefersReducedMotion();
@@ -32,14 +31,14 @@ function ClosingNote({ onRewind }: Readonly<{ onRewind: () => void }>) {
   return (
     <section id="closing-note" aria-labelledby="closing-heading" className="relative overflow-hidden">
       {/* Linen tooth across the whole note, dusk band included, so no seam shows */}
-      <div aria-hidden className="paper-grain pointer-events-none absolute inset-0 opacity-20 mix-blend-multiply" />
+      <div aria-hidden className="paper-grain pointer-events-none absolute inset-0 opacity-20" />
 
       {/* The room's dusk floor melting back into linen */}
       <div aria-hidden className="h-[24svh] bg-linear-to-b from-twilight-indigo via-velvet-plum/35 to-linen" />
 
       <div className="relative flex flex-col items-center px-11 pt-6 pb-[max(7rem,calc(env(safe-area-inset-bottom)+5rem))] text-center sm:px-24 sm:pb-32">
         <div aria-hidden className="pointer-events-none absolute inset-0">
-          <div className="absolute top-0 left-1/2 h-[30rem] w-[min(52rem,140vw)] -translate-x-1/2 -translate-y-1/4 rounded-full bg-[radial-gradient(closest-side,color-mix(in_oklab,var(--color-ember-gold)_32%,transparent),transparent)] blur-2xl" />
+          <div className="absolute top-0 left-1/2 h-[30rem] w-[min(52rem,140vw)] -translate-x-1/2 -translate-y-1/4 rounded-full bg-[radial-gradient(closest-side,color-mix(in_oklab,var(--color-ember-gold)_32%,transparent),transparent)]" />
         </div>
 
         <motion.div
@@ -52,7 +51,7 @@ function ClosingNote({ onRewind }: Readonly<{ onRewind: () => void }>) {
           {/* The note itself, framed by pressed sprigs laid at its corners */}
           <motion.div
             variants={rise}
-            className="relative rounded-[1.75rem] border border-bruised-lavender/25 bg-linen/75 px-6 py-8 shadow-xl shadow-velvet-plum/10 backdrop-blur-md sm:px-10 sm:py-10"
+            className="relative rounded-[1.75rem] border border-bruised-lavender/25 bg-linen/92 px-6 py-8 shadow-xl shadow-velvet-plum/10 sm:px-10 sm:py-10"
           >
             <p className="font-mono text-[0.66rem] tracking-[0.34em] text-dusk-amber uppercase">Before you go</p>
             <h2
@@ -115,6 +114,19 @@ export default function Home() {
   const [tvPlaying, setTvPlaying] = useState(false);
   // Bumped by "Rewind the Whole Story": petals fly home, the letter closes, the TV returns to CH 01.
   const [resetKey, setResetKey] = useState(0);
+
+  // Tab hidden or phone locked: pause every CSS loop (stars, fireflies, the record) so a
+  // backgrounded tab draws no power. See `html.page-paused` in globals.css.
+  useEffect(() => {
+    const root = document.documentElement;
+    const sync = () => root.classList.toggle("page-paused", document.visibilityState === "hidden");
+    sync();
+    document.addEventListener("visibilitychange", sync);
+    return () => {
+      document.removeEventListener("visibilitychange", sync);
+      root.classList.remove("page-paused");
+    };
+  }, []);
 
   // Hold the page still until she steps outside.
   useEffect(() => {

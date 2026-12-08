@@ -35,19 +35,14 @@ const STARS = (() => {
   }));
 })();
 
-const FIREFLIES = (() => {
-  const rand = mulberry32(8);
-  return Array.from({ length: 18 }, (_, i) => ({
-    id: i,
-    left: fx(4 + rand() * 92),
-    top: fx(8 + rand() * 84),
-    size: rand() > 0.6 ? 5 : 3,
-    dx: fx((rand() - 0.5) * 70),
-    dy: fx(-14 - rand() * 46),
-    duration: fx(9 + rand() * 9),
-    delay: fx(rand() * 6),
-  }));
-})();
+/** Five fireflies, each a tiny compositor-only CSS loop (see `firefly` in globals.css). */
+const FIREFLIES = [
+  { id: 0, left: 14, top: 58, size: 4, dx: 26, dy: -34, duration: 11, delay: 0.4 },
+  { id: 1, left: 31, top: 78, size: 3, dx: -22, dy: -40, duration: 13.5, delay: 3.1 },
+  { id: 2, left: 57, top: 66, size: 5, dx: 30, dy: -28, duration: 12, delay: 1.7 },
+  { id: 3, left: 74, top: 84, size: 3, dx: -18, dy: -46, duration: 14.5, delay: 5.2 },
+  { id: 4, left: 88, top: 61, size: 4, dx: -28, dy: -30, duration: 12.5, delay: 2.4 },
+] as const;
 
 /* Far ridge — jagged Alpine peaks with snow. viewBox 0 0 1440 420 */
 const FAR_RIDGE =
@@ -138,12 +133,11 @@ type WindowProps = {
   y: number;
   w: number;
   h: number;
-  delay: number;
   shutters?: boolean;
   box?: boolean;
 };
 
-function LitWindow({ x, y, w, h, delay, shutters, box }: WindowProps) {
+function LitWindow({ x, y, w, h, shutters, box }: WindowProps) {
   return (
     <g>
       {shutters && (
@@ -158,16 +152,9 @@ function LitWindow({ x, y, w, h, delay, shutters, box }: WindowProps) {
           />
         </>
       )}
-      <g className="animate-flicker" style={{ animationDelay: `-${delay}s` }}>
-        <rect
-          x={x - 4}
-          y={y - 4}
-          width={w + 8}
-          height={h + 8}
-          fill="var(--color-ember-gold)"
-          opacity={0.55}
-          filter="url(#chalet-glow)"
-        />
+      {/* Lamplight halo: a radial-gradient fill, not a live blur filter */}
+      <g>
+        <rect x={x - 10} y={y - 10} width={w + 20} height={h + 20} fill="url(#chalet-glow)" />
         <rect x={x} y={y} width={w} height={h} fill="url(#chalet-pane)" />
       </g>
       <path
@@ -203,13 +190,15 @@ function LitWindow({ x, y, w, h, delay, shutters, box }: WindowProps) {
   );
 }
 
-function Chalet({ live }: { live: boolean }) {
+function Chalet() {
   return (
     <svg viewBox="0 0 360 260" className="h-auto w-full overflow-visible" aria-hidden>
       <defs>
-        <filter id="chalet-glow" x="-60%" y="-60%" width="220%" height="220%">
-          <feGaussianBlur stdDeviation="5" />
-        </filter>
+        <radialGradient id="chalet-glow">
+          <stop offset="0%" style={{ stopColor: "var(--color-ember-gold)", stopOpacity: 0.6 }} />
+          <stop offset="55%" style={{ stopColor: "var(--color-ember-gold)", stopOpacity: 0.28 }} />
+          <stop offset="100%" style={{ stopColor: "var(--color-ember-gold)", stopOpacity: 0 }} />
+        </radialGradient>
         <linearGradient id="chalet-pane" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" style={{ stopColor: "var(--color-ember-gold)" }} />
           <stop offset="100%" style={{ stopColor: "var(--color-dusk-amber)" }} />
@@ -227,21 +216,17 @@ function Chalet({ live }: { live: boolean }) {
       {/* Chimney & smoke */}
       <rect x={250} y={34} width={16} height={44} fill="var(--color-twilight-indigo)" />
       <rect x={246} y={29} width={24} height={6} rx={1} fill="var(--color-ink)" />
+      {/* Smoke: three still wisps, curling up off the chimney */}
       {[0, 1, 2].map((i) => (
-        <motion.path
+        <path
           key={i}
           d="M258 26 C252 16 264 10 258 0 C254 -8 262 -14 258 -22"
+          transform={`translate(${2 + i * 4} ${-6 - i * 9})`}
           fill="none"
           stroke="var(--color-linen)"
+          strokeOpacity={0.24 - i * 0.06}
           strokeWidth={5 - i}
           strokeLinecap="round"
-          // An explicit start, never `initial={false}`: that skips the mount animation, so an
-          // infinite loop would never begin in a production build (dev only "worked" because
-          // StrictMode re-runs mount effects).
-          initial={{ opacity: 0, y: 0, x: 0 }}
-          // Off-screen it rests, so the loop costs nothing while she's elsewhere.
-          animate={live ? { opacity: [0, 0.32, 0], y: [0, -26], x: [0, 6 + i * 4] } : { opacity: 0 }}
-          transition={live ? { duration: 6.5, repeat: Infinity, delay: i * 2.1, ease: "easeOut" } : { duration: 0.3 }}
         />
       ))}
 
@@ -249,8 +234,8 @@ function Chalet({ live }: { live: boolean }) {
       <path d="M44 124 L180 58 L316 124Z" fill="url(#chalet-wall)" />
       <path d="M44 124 L180 58 L316 124Z" fill="url(#chalet-boards)" />
       {/* Arched gable window — the same arch as the photo frame. */}
-      <g className="animate-flicker" style={{ animationDelay: "-1.7s" }}>
-        <path d="M161 112 V94 A19 19 0 0 1 199 94 V112Z" fill="var(--color-ember-gold)" opacity={0.6} filter="url(#chalet-glow)" />
+      <g>
+        <ellipse cx={180} cy={98} rx={30} ry={26} fill="url(#chalet-glow)" />
         <path d="M165 110 V94 A15 15 0 0 1 195 94 V110Z" fill="url(#chalet-pane)" />
       </g>
       <path
@@ -263,11 +248,11 @@ function Chalet({ live }: { live: boolean }) {
       {/* Upper storey */}
       <rect x={48} y={124} width={264} height={50} fill="url(#chalet-wall)" />
       <rect x={48} y={124} width={264} height={50} fill="url(#chalet-boards)" />
-      <LitWindow x={72} y={130} w={26} h={30} delay={0.4} />
-      <LitWindow x={118} y={130} w={26} h={30} delay={2.6} />
-      <LitWindow x={216} y={130} w={26} h={30} delay={1.1} />
-      <LitWindow x={262} y={130} w={26} h={30} delay={3.4} />
-      <LitWindow x={165} y={128} w={30} h={40} delay={0.9} />
+      <LitWindow x={72} y={130} w={26} h={30} />
+      <LitWindow x={118} y={130} w={26} h={30} />
+      <LitWindow x={216} y={130} w={26} h={30} />
+      <LitWindow x={262} y={130} w={26} h={30} />
+      <LitWindow x={165} y={128} w={30} h={40} />
 
       {/* Roof — deep overhang, sunset catching the bargeboards */}
       <path d="M6 120 L180 38 L354 120 L354 130 L180 50 L6 130Z" fill="var(--color-ink)" />
@@ -293,15 +278,15 @@ function Chalet({ live }: { live: boolean }) {
       <rect x={52} y={172} width={256} height={58} fill="url(#chalet-wall)" />
       <rect x={52} y={172} width={256} height={58} fill="url(#chalet-boards)" />
       <rect x={52} y={172} width={256} height={58} fill="var(--color-ink)" fillOpacity={0.14} />
-      <LitWindow x={74} y={184} w={24} h={26} delay={2.1} shutters box />
-      <LitWindow x={122} y={184} w={24} h={26} delay={0.2} shutters box />
-      <LitWindow x={214} y={184} w={24} h={26} delay={3.0} shutters box />
-      <LitWindow x={262} y={184} w={24} h={26} delay={1.5} shutters box />
+      <LitWindow x={74} y={184} w={24} h={26} shutters box />
+      <LitWindow x={122} y={184} w={24} h={26} shutters box />
+      <LitWindow x={214} y={184} w={24} h={26} shutters box />
+      <LitWindow x={262} y={184} w={24} h={26} shutters box />
 
       {/* Door, with a lit fanlight */}
       <rect x={164} y={184} width={32} height={46} rx={1.5} fill="var(--color-chalet-cedar)" />
       <rect x={164} y={184} width={32} height={46} rx={1.5} fill="var(--color-ink)" fillOpacity={0.3} />
-      <g className="animate-flicker" style={{ animationDelay: "-2.9s" }}>
+      <g>
         <path d="M168 194 A12 9 0 0 1 192 194Z" fill="url(#chalet-pane)" />
       </g>
       <path d="M180 196 V228" stroke="var(--color-ink)" strokeOpacity={0.4} strokeWidth={1} />
@@ -329,7 +314,7 @@ type AlpineExteriorProps = {
 
 export default function AlpineExterior({ children }: Readonly<AlpineExteriorProps>) {
   const sectionRef = useRef<HTMLElement>(null);
-  // Idle loops (fireflies, chimney smoke) only run while the porch is on screen.
+  // The tiny CSS loops (stars, fireflies) pause while the porch is off screen.
   const live = useInView(sectionRef, { margin: "120px 0px" });
 
   const { scrollYProgress } = useScroll({
@@ -378,13 +363,14 @@ export default function AlpineExterior({ children }: Readonly<AlpineExteriorProp
           {STARS.map((s) => (
             <span
               key={s.id}
-              className="absolute animate-twinkle rounded-full bg-orchid-white"
+              className="accent-contained absolute animate-twinkle rounded-full bg-orchid-white"
               style={{
                 left: `${s.left}%`,
                 top: `${s.top}%`,
                 width: s.size,
                 height: s.size,
                 animationDelay: `-${s.delay}s`,
+                animationPlayState: live ? "running" : "paused",
               }}
             />
           ))}
@@ -393,7 +379,7 @@ export default function AlpineExterior({ children }: Readonly<AlpineExteriorProp
         {/* Low sun, already behind the peaks */}
         <motion.div
           style={parallax(glowY)}
-          className="will-change-transform absolute bottom-[calc(var(--meadow)*0.7)] left-1/2 h-[min(36rem,70vw)] w-[min(60rem,140vw)] -translate-x-1/2 translate-y-1/2 rounded-full bg-[radial-gradient(closest-side,var(--color-ember-gold),transparent)] opacity-70 blur-2xl"
+          className="will-change-transform absolute bottom-[calc(var(--meadow)*0.7)] left-1/2 h-[min(36rem,70vw)] w-[min(60rem,140vw)] -translate-x-1/2 translate-y-1/2 rounded-full bg-[radial-gradient(closest-side,var(--color-ember-gold),transparent)] opacity-70"
         />
 
         {/* Far ridge */}
@@ -447,22 +433,21 @@ export default function AlpineExterior({ children }: Readonly<AlpineExteriorProp
         {/* Golden motes over the meadow */}
         <div className="absolute inset-x-0 bottom-0 h-[70%]">
           {FIREFLIES.map((f) => (
-            <motion.span
+            <span
               key={f.id}
-              className="absolute rounded-full bg-ember-gold shadow-[0_0_12px_3px] shadow-ember-gold/70"
-              style={{ left: `${f.left}%`, top: `${f.top}%`, width: f.size, height: f.size }}
-              initial={{ x: 0, y: 0, opacity: 0 }}
-              animate={
-                live
-                  ? {
-                      x: [0, f.dx * 0.4, f.dx, f.dx * 0.6, 0],
-                      y: [0, f.dy * 0.6, f.dy, f.dy * 0.3, 0],
-                      opacity: [0, 0.95, 0.35, 0.9, 0],
-                    }
-                  : { opacity: 0 }
-              }
-              transition={
-                live ? { duration: f.duration, delay: f.delay, repeat: Infinity, ease: "easeInOut" } : { duration: 0.3 }
+              className="accent-contained absolute animate-firefly rounded-full bg-ember-gold opacity-0 shadow-[0_0_12px_3px] shadow-ember-gold/70"
+              style={
+                {
+                  left: `${f.left}%`,
+                  top: `${f.top}%`,
+                  width: f.size,
+                  height: f.size,
+                  "--fx": `${f.dx}px`,
+                  "--fy": `${f.dy}px`,
+                  animationDuration: `${f.duration}s`,
+                  animationDelay: `-${f.delay}s`,
+                  animationPlayState: live ? "running" : "paused",
+                } as CSSProperties
               }
             />
           ))}
@@ -500,13 +485,13 @@ export default function AlpineExterior({ children }: Readonly<AlpineExteriorProp
         </svg>
 
         {/* Light spilling from the windows onto the grass */}
-        <div className="absolute bottom-[24%] left-1/2 h-[30%] w-[min(34rem,90vw)] -translate-x-[40%] rounded-[50%] bg-ember-gold/45 blur-2xl lg:left-[66%]" />
+        <div className="absolute bottom-[24%] left-1/2 h-[30%] w-[min(34rem,90vw)] -translate-x-[40%] bg-[radial-gradient(closest-side,color-mix(in_oklab,var(--color-ember-gold)_50%,transparent),transparent)] lg:left-[66%]" />
 
         <motion.div
           style={parallax(chaletY)}
           className="will-change-transform absolute bottom-[38%] left-1/2 w-[clamp(13rem,36vw,23rem)] -translate-x-[40%] lg:left-[66%]"
         >
-          <Chalet live={live} />
+          <Chalet />
         </motion.div>
 
         <svg
@@ -551,7 +536,7 @@ export default function AlpineExterior({ children }: Readonly<AlpineExteriorProp
       </div>
 
       {/* Linen paper tooth over the whole scene */}
-      <div aria-hidden className="paper-grain pointer-events-none absolute inset-0 opacity-25 mix-blend-multiply" />
+      <div aria-hidden className="paper-grain pointer-events-none absolute inset-0 opacity-25" />
 
       {/* Scroll cue */}
       <motion.button
@@ -565,13 +550,9 @@ export default function AlpineExterior({ children }: Readonly<AlpineExteriorProp
       >
         Down to the garden
         {/* Breathing float: sinks, fades a touch, and rises again. */}
-        <motion.span
-          aria-hidden
-          animate={{ y: [0, 5, 0], opacity: [0.7, 1, 0.7] }}
-          transition={{ duration: 2.6, repeat: Infinity, ease: "easeInOut" }}
-        >
+        <span aria-hidden className="accent-contained grid animate-bob" style={{ animationPlayState: live ? "running" : "paused" }}>
           <ChevronDown className="size-4" />
-        </motion.span>
+        </span>
       </motion.button>
     </section>
   );

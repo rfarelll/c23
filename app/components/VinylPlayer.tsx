@@ -1,10 +1,6 @@
 "use client";
 
-import {
-  motion,
-  useAnimationFrame,
-  useMotionValue,
-} from "framer-motion";
+import { motion } from "framer-motion";
 import { Pause, Play, VolumeX } from "lucide-react";
 import {
   useEffect,
@@ -17,12 +13,6 @@ import {
 import { EASE_DUSK, SPRING_SOFT, pickTransition, usePrefersReducedMotion } from "../lib/motion";
 
 export const VINYL_SRC = "/background_music/congratulations.mp3";
-
-/** 33⅓ rpm expressed in degrees per millisecond. */
-const SPIN_DEG_PER_MS = (100 / 3) * 360 / 60_000;
-/** How quickly the platter reaches speed / coasts to a halt (per ms). */
-const SPIN_EASE_UP = 0.0026;
-const SPIN_EASE_DOWN = 0.0014;
 
 const GROOVES = [19.5, 18, 16.5, 15, 13.5, 12, 10.5];
 
@@ -53,8 +43,6 @@ export default function VinylPlayer({
 }: Readonly<VinylPlayerProps>) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const resumeAfterExternal = useRef(false);
-  const velocity = useRef(0);
-  const rotation = useMotionValue(0);
   const reduceMotion = usePrefersReducedMotion();
 
   const [playing, setPlaying] = useState(false);
@@ -96,20 +84,6 @@ export default function VinylPlayer({
     }
   }, [externalPause]);
 
-  // Platter physics: velocity eases toward 33⅓ rpm, then coasts down on pause.
-  // A turning record is the "now playing" signal, so it spins for reduced motion too.
-  useAnimationFrame((_, delta) => {
-    const target = playing ? SPIN_DEG_PER_MS : 0;
-    const ease = playing ? SPIN_EASE_UP : SPIN_EASE_DOWN;
-    const step = Math.min(delta, 64);
-    velocity.current += (target - velocity.current) * (1 - Math.exp(-ease * step));
-    if (Math.abs(velocity.current) < 0.00005 && !playing) {
-      velocity.current = 0;
-      return;
-    }
-    rotation.set((rotation.get() + velocity.current * step) % 360);
-  });
-
   const onSeek = (e: ChangeEvent<HTMLInputElement>) => {
     const audio = audioRef.current;
     if (!audio) return;
@@ -128,15 +102,17 @@ export default function VinylPlayer({
       className="pointer-events-none fixed inset-x-0 top-[max(0.75rem,env(safe-area-inset-top))] z-50 flex justify-center px-4 sm:top-[max(1.25rem,env(safe-area-inset-top))]"
       inert={!revealed}
     >
-      <div className="pointer-events-auto flex w-full max-w-[92vw] items-center gap-2.5 rounded-full border border-bruised-lavender/30 bg-linen/75 py-1.5 pr-2.5 pl-1.5 sm:max-w-sm sm:gap-3 sm:py-2 sm:pr-3 sm:pl-2 shadow-[0_10px_40px_-12px] shadow-velvet-plum/25 backdrop-blur-md">
+      <div className="pointer-events-auto flex w-full max-w-[92vw] items-center gap-2.5 rounded-full border border-bruised-lavender/30 bg-linen/92 py-1.5 pr-2.5 pl-1.5 shadow-[0_10px_40px_-12px] shadow-velvet-plum/25 sm:max-w-sm sm:gap-3 sm:py-2 sm:pr-3 sm:pl-2">
         {/* ── Turntable ─────────────────────────────────────────── */}
         <div className="relative size-10 shrink-0 sm:size-12">
           <div className="absolute inset-0 rounded-full bg-linen-deep shadow-inner shadow-ink/20" />
 
-          <motion.svg
+          {/* 33⅓ rpm as a compositor-only CSS spin: no per-frame JavaScript. It pauses in
+              place (never snaps back) when the music stops. */}
+          <svg
             viewBox="0 0 44 44"
-            className="absolute inset-0.5 size-[calc(100%-4px)]"
-            style={{ rotate: rotation }}
+            className="absolute inset-0.5 size-[calc(100%-4px)] animate-vinyl"
+            style={{ animationPlayState: playing ? "running" : "paused" }}
             aria-hidden
           >
             <circle cx="22" cy="22" r="21" fill="var(--color-ink)" />
@@ -172,12 +148,12 @@ export default function VinylPlayer({
               strokeLinecap="round"
             />
             <circle cx="22" cy="22" r="1" fill="var(--color-linen)" />
-          </motion.svg>
+          </svg>
 
           {/* Fixed sheen: the light stays put while the record turns beneath it. */}
           <div
             aria-hidden
-            className="pointer-events-none absolute inset-0.5 rounded-full bg-[conic-gradient(from_200deg,transparent_0deg,var(--color-orchid-white)_28deg,transparent_62deg,transparent_180deg,var(--color-petal-lilac)_212deg,transparent_246deg)] opacity-25 mix-blend-screen"
+            className="pointer-events-none absolute inset-0.5 rounded-full bg-[conic-gradient(from_200deg,transparent_0deg,var(--color-orchid-white)_28deg,transparent_62deg,transparent_180deg,var(--color-petal-lilac)_212deg,transparent_246deg)] opacity-20"
           />
 
           {/* Brass tonearm, pivoting from the top-right corner. */}

@@ -102,22 +102,22 @@ export default function WelcomeModal({ onEnter }: Readonly<WelcomeModalProps>) {
       exit={{ opacity: 0 }}
       transition={{ duration: reduceMotion ? 0 : 0.9, ease: EASE_DUSK }}
     >
-      {/* Dusk backdrop, softly out of focus */}
+      {/* Dusk backdrop: flat gradients only, no blur */}
       <div
         aria-hidden
         className="absolute inset-0 bg-gradient-to-b from-twilight-indigo via-bruised-lavender to-dusk-amber/80"
       />
       <div
         aria-hidden
-        className="absolute inset-x-0 bottom-0 h-1/2 bg-[radial-gradient(ellipse_at_50%_100%,var(--color-ember-gold),transparent_65%)] opacity-50 blur-2xl"
+        className="absolute inset-x-0 bottom-0 h-1/2 bg-[radial-gradient(ellipse_at_50%_100%,var(--color-ember-gold),transparent_70%)] opacity-50"
       />
-      <div aria-hidden className="absolute inset-0 bg-linen/10 backdrop-blur-md" />
+      <div aria-hidden className="absolute inset-0 bg-linen/10" />
 
       <motion.section
-        className="relative w-full max-w-md rounded-[2rem] border border-orchid-white/60 bg-linen/90 px-7 pt-9 pb-8 text-center shadow-2xl shadow-twilight-indigo/40 backdrop-blur-xl sm:px-10"
+        className="relative w-full max-w-md rounded-[2rem] border border-orchid-white/60 bg-linen/95 px-7 pt-9 pb-8 text-center shadow-2xl shadow-twilight-indigo/40 sm:px-10"
         initial={{ opacity: 0, y: 28, scale: 0.96 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
-        exit={{ opacity: 0, y: -16, scale: 1.03, filter: "blur(6px)" }}
+        exit={{ opacity: 0, y: -16, scale: 1.03 }}
         transition={pickTransition(reduceMotion, SPRING_SOFT)}
       >
         <motion.div
@@ -129,7 +129,7 @@ export default function WelcomeModal({ onEnter }: Readonly<WelcomeModalProps>) {
           <motion.div variants={rise} className="relative mb-3">
             <div
               aria-hidden
-              className="absolute inset-0 -z-10 scale-125 rounded-full bg-dusk-amber/20 blur-xl"
+              className="absolute inset-0 -z-10 scale-125 rounded-full bg-[radial-gradient(closest-side,color-mix(in_oklab,var(--color-dusk-amber)_30%,transparent),transparent)]"
             />
             <OrchidCrest />
           </motion.div>
